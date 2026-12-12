@@ -24,6 +24,10 @@ input,select{width:100%;padding:13px;border:1px solid #D5D8DC;border-radius:8px;
 .pill{background:#F3F4F6;border-radius:10px;padding:12px 16px;margin:16px auto;display:table;color:var(--m)}.pill b{color:var(--t)}
 .kv{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--b);color:var(--m)}.kv b{color:var(--t)}
 nav.bn{display:flex;border-top:1px solid var(--b);position:sticky;bottom:0;background:#fff}nav.bn a{flex:1;text-align:center;padding:10px;color:var(--m);font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}nav.bn a.on{color:var(--g)}nav.bn svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+.hm{padding:48px 24px 24px;flex:1}.hm h1{font-size:32px;font-weight:800;margin:0 0 6px}.hm p{margin:0 0 24px;color:var(--m)}
+.pf{display:block;background:var(--gl);border-radius:18px;padding:28px 28px 26px;margin-bottom:16px;text-decoration:none;color:var(--t)}.pf:active{filter:brightness(.97)}
+.pf i{width:80px;height:80px;border-radius:50%;background:#2ECC6A;color:#fff;display:grid;place-items:center;margin-bottom:34px}.pf i svg{width:42px;height:42px;stroke-width:2.4}
+.pf b{display:block;font-size:30px;font-weight:800;margin-bottom:8px}.pf span{color:#555}
 .lk{display:block;text-align:center;color:var(--m);font-size:13px;margin:18px}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -42,7 +46,7 @@ const ini=n=>(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpp
 const avt=(d,c='')=>d&&d.foto?`<img class="av ${c}" src="${d.foto}">`:`<div class="av ${c}">${esc(ini(d&&d.nome))}</div>`;
 const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const IC={list:svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),truck:svg('<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'),
- bell:svg('<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>'),ok:svg('<path d="M20 6L9 17l-5-5"/>'),clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
+ bell:svg('<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>'),ok:svg('<path d="M20 6L9 17l-5-5"/>'),menu:svg('<path d="M5 7h14M5 12h14M5 17h8"/>'),wheel:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 12h7M14 12h7M12 14v7"/>'),clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
 let db,auth,unsubs=[],pSub=[];const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
 if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
@@ -52,8 +56,12 @@ function stats(F){const c=F.filter(f=>f.chamadoEm).sort((a,b)=>a.chamadoEm-b.cha
 function alerta(msg){try{new Notification('Fila de carregamento',{body:msg,icon:'icon.svg'})}catch(e){}
  navigator.vibrate&&navigator.vibrate([400,200,400,200,600]);
  try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.6)}catch(e){}}
+function landing(){app.innerHTML=`<div class="hm"><h1>Quem é você?</h1><p>Escolha seu perfil para entrar.</p>
+ <a class="pf" href="#/admin"><i>${IC.menu}</i><b>Operador</b><span>Gerencie a fila de motoristas.</span></a>
+ <a class="pf" href="#/motorista"><i>${IC.wheel}</i><b>Motorista</b><span>Veja sua posição e confirme a chegada.</span></a></div>`}
 function route(){clear();if(!db){app.innerHTML='<div class="pad">Configure o Firebase em <b>config.js</b> (veja o README).</div>';return}
- location.hash=='#/admin'?admin():cliente()}
+ const h=location.hash;h=='#/admin'?admin():h=='#/motorista'?cliente():landing()}
+if(!location.hash&&localStorage.meuId)location.hash='#/motorista';
 addEventListener('hashchange',route);route();
 
 /* ---------- MOTORISTA ---------- */
@@ -61,7 +69,7 @@ let foto='',avisos={};
 function cliente(){const id=localStorage.meuId;if(!id)return form();const P=JSON.parse(localStorage.perfil||'{}');
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
   const F=s.docs.map(d=>({id:d.id,...d.data()})),me=F.find(f=>f.id==id);
-  const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/admin">Acesso administrativo</a>`;
+  const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">← Início</a>`;
   if(!me||['saiu','finalizado'].includes(me.status)){wrap(`<div class="bell m">${IC.ok}</div><div class="lbl m">${me?'ATENDIMENTO CONCLUÍDO':'VOCÊ SAIU DA FILA'}</div><br><button class="btn w" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button>`);return}
   if(me.status=='chamado'){if(!avisos.c){avisos.c=1;alerta('Sua vez! Dirija-se ao pátio.')}
    wrap(`<div class="bell">${IC.bell}</div><div class="lbl">VOCÊ FOI CHAMADO</div><div class="pos" style="font-size:30px;margin:12px 0 20px">Dirija-se ao pátio</div><div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><br><button class="btn w" onclick="chegada('${id}')">✓ Confirmar Chegada</button><p class="sub" style="font-size:12px">Confirme quando estiver no pátio</p>`);return}
@@ -73,7 +81,7 @@ function form(){foto='';app.innerHTML=`<div class="top"><div><h1>Fila de Motoris
  <form class="pad" onsubmit="enviar(event)"><label>Nome completo</label><input id="n" required><label>Telefone (WhatsApp)</label><input id="t" type="tel" required>
  <label>Placa do veículo</label><input id="pl" required maxlength="8" style="text-transform:uppercase"><label>Tipo de veículo</label><select id="tp"><option>Carreta</option><option>Truck</option><option>Bitrem</option><option>Toco</option><option>Van</option></select>
  <label>Foto do motorista</label><input type="file" accept="image/*" capture="user" onchange="pic(this)"><img id="pv" class="av" style="width:80px;height:80px;display:none;margin:12px 0 0">
- <button class="btn w" style="margin-top:22px">Entrar na fila</button></form><a class="lk" href="#/admin">Acesso administrativo</a>`}
+ <button class="btn w" style="margin-top:22px">Entrar na fila</button></form><a class="lk" href="#/">← Início</a>`}
 function pic(i){const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,240/Math.min(im.width,im.height));
  c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('#pv').src=foto;$('#pv').style.display='grid'};im.src=URL.createObjectURL(f)}
 async function enviar(e){e.preventDefault();if(!foto)return alert('A foto é obrigatória.');
@@ -87,7 +95,7 @@ function chegada(id){db.collection('fila').doc(id).update({status:'chegou',chego
 /* ---------- ADMIN ---------- */
 function admin(){app.innerHTML='';unsubs.push(()=>{pSub.forEach(u=>u());pSub=[]});unsubs.push(auth.onAuthStateChanged(u=>{u?painel(u):login()}))}
 function login(){app.innerHTML=`<div class="top"><div><h1>Fila de Motoristas</h1><small>Acesso administrativo</small></div></div><form class="pad" onsubmit="entrar(event)">
- <label>E-mail</label><input id="e" type="email" required><label>Senha</label><input id="s" type="password" required><button class="btn w" style="margin-top:22px">Entrar</button><p id="er" style="color:#D9534F"></p></form><a class="lk" href="#/">Sou motorista</a>`}
+ <label>E-mail</label><input id="e" type="email" required><label>Senha</label><input id="s" type="password" required><button class="btn w" style="margin-top:22px">Entrar</button><p id="er" style="color:#D9534F"></p></form><a class="lk" href="#/">← Início</a>`}
 function entrar(e){e.preventDefault();auth.signInWithEmailAndPassword($('#e').value,$('#s').value).catch(()=>$('#er').textContent='E-mail ou senha inválidos.')}
 function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},E=[],vw='f',tb='w',busca='';
  app.innerHTML='<div class="top" id="hd"></div><div id="m" style="flex:1"></div><nav class="bn" id="nv"></nav>';
@@ -115,7 +123,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},E=[],vw='f',tb='w'
   return`<div class="row">${avt(d)}<div class="i"><b>${esc(d.nome)}${e?`<span class="tag">${esc(e.gaiola)}${e.presente?' ✓':''}</span>`:'<span class="tag n">fora da escala</span>'}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}</small></div>${b}</div>`};
  function draw(){const m=$('#m');if(!m)return;
   $('#hd').innerHTML=`<div><h1>${vw=='f'?'Fila de Motoristas':'Escalados'}</h1><small>${vw=='f'?E.length+' escalados hoje':E.filter(e=>e.presente).length+' de '+E.length+' presentes'}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut()">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
-  $('#nv').innerHTML=`<a class="${vw=='f'?'on':''}" onclick="V('f')">${IC.list}Fila</a><a class="${vw=='e'?'on':''}" onclick="V('e')">${IC.clip}Escalados</a><a href="#/">${IC.truck}Motorista</a>`;
+  $('#nv').innerHTML=`<a class="${vw=='f'?'on':''}" onclick="V('f')">${IC.list}Fila</a><a class="${vw=='e'?'on':''}" onclick="V('e')">${IC.clip}Escalados</a><a href="#/motorista">${IC.truck}Motorista</a>`;
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb];
    m.innerHTML=`<div class="stats"><div><b>${W.length}</b><small>Aguardando</small></div><div><b style="color:var(--g)">${C.length}</b><small>Chamados</small></div><div><b>${A.length}</b><small>Chegaram</small></div></div>
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
