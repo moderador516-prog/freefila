@@ -1,0 +1,111 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fila de Carregamento</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#131A22"><link rel="icon" href="icon.svg">
+<style>
+:root{--n:#131A22;--n2:#232F3E;--o:#FF9900;--o2:#FEBD69;--bg:#EAEDED;--t:#0F1111;--g:#007600;--r:#B12704}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--n);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--o)}
+header b{font-size:18px}header b span{color:var(--o)}header a,header button{color:var(--o2);background:none;border:0;font:inherit;cursor:pointer;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:14px}.card{background:#fff;border:1px solid #D5D9D9;border-radius:8px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:10px 0 4px}input{width:100%;padding:11px;border:1px solid #888;border-radius:6px;font:inherit}
+button.p,.btn{background:var(--o);border:1px solid #C88200;border-radius:8px;padding:12px 16px;font:600 16px system-ui;cursor:pointer;color:var(--t)}
+button.p{width:100%;margin-top:14px}.btn.s{background:#fff;border-color:#888;padding:7px 10px;font-size:14px}.btn.d{background:#fff;color:var(--r);border-color:var(--r);padding:7px 10px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{background:var(--n2);color:#fff;border-radius:8px;padding:10px;text-align:center}.stats b{display:block;font-size:22px;color:var(--o)}.stats small{font-size:12px}
+.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eee}.row:first-child{border:0}.row img,.ph{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#ccc;flex:none}.row .i{flex:1;min-width:0}.row small{color:#555;display:block}
+.tag{background:var(--o2);border-radius:4px;padding:2px 7px;font-weight:700;font-size:13px}.tag.g{background:#d4f0d4;color:var(--g)}
+nav{display:flex;background:var(--n2)}nav button{flex:1;padding:12px;background:none;color:#fff;border:0;border-bottom:3px solid transparent;font:inherit;cursor:pointer}nav button.on{border-color:var(--o);color:var(--o)}
+.big{text-align:center;padding:26px 14px}.big h1{font-size:54px;margin:6px 0;color:var(--n2)}.call{background:var(--g);color:#fff}.call h1{color:#fff}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;border-top:1px solid #eee;text-align:left;font-size:14px}#pv{width:96px;height:96px;border-radius:50%;object-fit:cover;display:none;margin:8px auto 0}
+</style></head><body>
+<header><b>📦 Fila <span>Carregamento</span></b><span id="hr"></span></header><div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script>
+const app=document.getElementById('app'),$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const fmt=ms=>ms==null?'–':ms<60000?'<1 min':Math.round(ms/60000)+' min';
+const av=a=>a.length?a.reduce((x,y)=>x+y)/a.length:null;
+let db,auth,unsubs=[];const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
+if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth()}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+function stats(F){const c=F.filter(f=>f.chamadoEm).sort((a,b)=>a.chamadoEm-b.chamadoEm),g=[];
+ for(let i=1;i<c.length;i++){const d=c[i].chamadoEm-c[i-1].chamadoEm;if(d<7200000)g.push(d)}
+ return{espera:av(c.map(f=>f.chamadoEm-f.criado)),carga:av(g)}}
+function alerta(msg){try{new Notification('Fila de carregamento',{body:msg,icon:'icon.svg'})}catch(e){}
+ navigator.vibrate&&navigator.vibrate([400,200,400,200,600]);
+ try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.6)}catch(e){}}
+function route(){clear();if(!db){app.innerHTML='<main><div class="card">Configure o Firebase em <b>config.js</b> (veja o README).</div></main>';return}
+ $('#hr').innerHTML=location.hash=='#/admin'?'<a href="#/">Sou motorista</a>':'<a href="#/admin">Admin</a>';
+ location.hash=='#/admin'?admin():cliente()}
+addEventListener('hashchange',route);route();
+
+/* ---------- MOTORISTA ---------- */
+let foto='',avisos={};
+function cliente(){const id=localStorage.meuId;if(!id)return form();
+ unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
+  const F=s.docs.map(d=>({id:d.id,...d.data()})),me=F.find(f=>f.id==id);
+  if(!me||me.status=='saiu'||me.status=='finalizado'){app.innerHTML=`<main><div class="card big"><h1>✅</h1><p>${me?'Atendimento concluído.':'Você não está mais na fila.'}</p><button class="p" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button></div></main>`;return}
+  if(me.status=='chamado'){if(!avisos.c){avisos.c=1;alerta('Sua vez! Dirija-se ao pátio.')}
+   app.innerHTML='<main><div class="card big call"><div style="font-size:60px">🚛</div><h1>É A SUA VEZ!</h1><p>Dirija-se ao pátio de carregamento.</p></div></main>';return}
+  avisos.c=0;const ahead=F.filter(f=>f.status=='espera'&&f.criado<me.criado).length,st=stats(F),est=(ahead+1)*(st.carga||600000);
+  if(ahead==0&&!avisos.n){avisos.n=1;alerta('Você é o próximo!')}
+  app.innerHTML=`<main><div class="card big"><p>Sua posição</p><h1>${ahead+1}º</h1><p>Tempo estimado de espera</p><h2>≈ ${fmt(est)}</h2><small>Mantenha esta tela aberta para receber o aviso.</small></div>
+  <button class="btn d" style="width:100%" onclick="sair('${id}')">Sair da fila</button></main>`}))}
+function form(){foto='';app.innerHTML=`<main><form class="card" onsubmit="enviar(event)"><h2 style="margin-top:0">Entrar na fila</h2>
+ <label>Nome completo</label><input id="n" required><label>Telefone (WhatsApp)</label><input id="t" type="tel" required>
+ <label>Placa do veículo</label><input id="pl" required maxlength="8" style="text-transform:uppercase">
+ <label>Foto do motorista</label><input type="file" accept="image/*" capture="user" onchange="pic(this)"><img id="pv">
+ <button class="p">Entrar na fila</button></form></main>`}
+function pic(i){const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,240/Math.min(im.width,im.height));
+ c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('#pv').src=foto;$('#pv').style.display='block'};im.src=URL.createObjectURL(f)}
+async function enviar(e){e.preventDefault();if(!foto)return alert('A foto é obrigatória.');
+ try{Notification.requestPermission()}catch(x){}
+ const r=db.collection('fila').doc(),b=db.batch();b.set(r,{status:'espera',criado:Date.now()});
+ b.set(db.collection('dados').doc(r.id),{nome:$('#n').value.trim(),tel:$('#t').value.trim(),placa:$('#pl').value.trim().toUpperCase(),foto});
+ await b.commit();localStorage.meuId=r.id;avisos={};cliente()}
+function sair(id){if(confirm('Sair da fila?'))db.collection('fila').doc(id).update({status:'saiu'})}
+
+/* ---------- ADMIN ---------- */
+function admin(){let first=1;app.innerHTML='';unsubs.push(auth.onAuthStateChanged(u=>{u?painel(u):login()}))}
+function login(){app.innerHTML=`<main><form class="card" onsubmit="entrar(event)"><h2 style="margin-top:0">Acesso administrativo</h2>
+ <label>E-mail</label><input id="e" type="email" required><label>Senha</label><input id="s" type="password" required><button class="p">Entrar</button><p id="er" style="color:var(--r)"></p></form></main>`}
+function entrar(e){e.preventDefault();auth.signInWithEmailAndPassword($('#e').value,$('#s').value).catch(()=>$('#er').textContent='E-mail ou senha inválidos.')}
+function painel(u){let F=[],D={},E=[],tab='f',busca='';const sub=[];
+ const go=(c,fn)=>sub.push(db.collection(c).onSnapshot(fn));
+ app.innerHTML=`<nav><button id="b1" class="on" onclick="T('f')">Fila</button><button id="b2" onclick="T('e')">Escalados</button><button onclick="auth.signOut()">Sair</button></nav><main id="m"></main>`;
+ window.T=t=>{tab=t;$('#b1').className=t=='f'?'on':'';$('#b2').className=t=='e'?'on':'';draw()};
+ go('fila',s=>{F=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.criado-b.criado);draw()});
+ go('dados',s=>{D={};s.forEach(d=>D[d.id]=d.data());draw()});
+ go('escalados',s=>{E=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(parseInt(a.gaiola.replace(/\D/g,''))||999)-(parseInt(b.gaiola.replace(/\D/g,''))||999));draw()});
+ unsubs.push(()=>sub.forEach(u=>u()));
+ const esc_=f=>E.find(e=>D[f.id]&&norm(e.placa)==norm(D[f.id].placa));
+ const person=(f,btns)=>{const d=D[f.id]||{},e=esc_(f);return`<div class="row">${d.foto?`<img src="${d.foto}">`:'<div class="ph"></div>'}<div class="i"><b>${esc(d.nome)}</b> ${e?`<span class="tag">${esc(e.gaiola)}</span>${e.presente?' <span class="tag g">check-in</span>':''}`:'<span class="tag" style="background:#ddd">fora da escala</span>'}<small>${esc(d.placa)} · <a href="tel:${esc(d.tel)}">${esc(d.tel)}</a></small></div>${btns}</div>`};
+ const up=(id,o)=>db.collection('fila').doc(id).update(o);
+ window.chamar=id=>up(id,{status:'chamado',chamadoEm:Date.now()});window.fim=id=>up(id,{status:'finalizado'});window.rem=id=>confirm('Remover da fila?')&&up(id,{status:'saiu'});
+ window.proximo=()=>{const p=F.find(f=>f.status=='espera');p?chamar(p.id):alert('Fila vazia.')};
+ window.encerrar=async()=>{if(!confirm('Apagar toda a fila do dia?'))return;const b=db.batch();F.forEach(f=>{b.delete(db.collection('fila').doc(f.id));b.delete(db.collection('dados').doc(f.id))});await b.commit()};
+ window.checkin=(id,v)=>db.collection('escalados').doc(id).update({presente:v});
+ window.limpaEsc=async()=>{if(!confirm('Apagar toda a escala?'))return;const b=db.batch();E.forEach(e=>b.delete(db.collection('escalados').doc(e.id)));await b.commit()};
+ window.busca=v=>{busca=v;draw()};
+ window.importar=async inp=>{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),b=db.batch();let n=0;
+  const k=(r,re)=>{const x=Object.keys(r).find(y=>re.test(y.toLowerCase()));return x?String(r[x]).trim():''};
+  rows.forEach(r=>{const nome=k(r,/nome|motorista/),placa=k(r,/placa/);let g=k(r,/gaiola|cx|doca/).toUpperCase();if(/^\d+$/.test(g))g='CX'+g;if(!nome&&!placa)return;
+   b.set(db.collection('escalados').doc(norm(placa)||db.collection('escalados').doc().id),{nome,placa:placa.toUpperCase(),gaiola:g,presente:false});n++});
+  await b.commit();alert(n+' escalados importados.');inp.value=''};
+ function draw(){const m=$('#m');if(!m)return;
+  if(tab=='f'){const st=stats(F),w=F.filter(f=>f.status=='espera'),c=F.filter(f=>f.status=='chamado').reverse();
+   m.innerHTML=`<div class="stats"><div><b>${w.length}</b><small>na fila</small></div><div><b>${fmt(st.espera)}</b><small>espera média</small></div><div><b>${fmt(st.carga)}</b><small>carregamento médio</small></div></div>
+   <button class="p" style="margin:0 0 12px;font-size:20px" onclick="proximo()">📣 Chamar próximo</button>
+   ${c.length?`<div class="card"><b>Chamados</b>${c.map(f=>{const e=esc_(f);return person(f,`<div style="text-align:right"><div style="font:700 22px system-ui;color:var(--n2)">${e?esc(e.gaiola):'–'}</div><button class="btn s" onclick="fim('${f.id}')">Finalizar</button></div>`)}).join('')}</div>`:''}
+   <div class="card"><b>Aguardando (${w.length})</b>${w.map((f,i)=>person(f,`<button class="btn s" onclick="chamar('${f.id}')">Chamar</button><button class="btn d" onclick="rem('${f.id}')">✕</button>`).replace('<b>',`<b>${i+1}. `)).join('')||'<p>Ninguém na fila.</p>'}</div>
+   <button class="btn d" onclick="encerrar()">Encerrar dia (limpar fila)</button>`}
+  else{const q=norm(busca),l=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola).includes(q));
+   m.innerHTML=`<div class="card"><b>Importar escala</b><p style="margin:4px 0">Planilha .xlsx/.csv com colunas <i>nome</i>, <i>placa</i> e <i>gaiola</i> (CX1…).</p><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></div>
+   <div class="card"><input placeholder="Buscar nome, placa ou CX" value="${esc(busca)}" oninput="busca(this.value)" id="q"><p>${E.filter(e=>e.presente).length} de ${E.length} presentes</p>
+   <table><tr><th>CX</th><th>Nome</th><th>Placa</th><th></th></tr>${l.map(e=>`<tr><td><span class="tag">${esc(e.gaiola)}</span></td><td>${esc(e.nome)}</td><td>${esc(e.placa)}</td><td><button class="btn ${e.presente?'':'s'}" style="${e.presente?'background:#d4f0d4;border-color:var(--g)':''}" onclick="checkin('${e.id}',${!e.presente})">${e.presente?'✔ Presente':'Check-in'}</button></td></tr>`).join('')}</table></div>
+   <button class="btn d" onclick="limpaEsc()">Limpar escala</button>`;const qi=$('#q');if(busca&&qi){qi.focus();qi.setSelectionRange(99,99)}}}
+ draw()}
+</script></body></html>
