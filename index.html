@@ -51,7 +51,7 @@ const ini=n=>(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpp
 const avt=(d,c='')=>d&&d.foto?`<img class="av ${c}" src="${d.foto}">`:`<div class="av ${c}">${esc(ini(d&&d.nome))}</div>`;
 const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const IC={list:svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),truck:svg('<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'),
- bell:svg('<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>'),ok:svg('<path d="M20 6L9 17l-5-5"/>'),cam:svg('<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>'),up:svg('<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>'),eye:svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'),eyeoff:svg('<path d="M17.9 17.9A10.9 10.9 0 0112 20C5 20 1 12 1 12a18.5 18.5 0 015.1-5.9M9.9 4.2A9.1 9.1 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.2 3.2M1 1l22 22"/>'),menu:svg('<path d="M5 7h14M5 12h14M5 17h8"/>'),wheel:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 12h7M14 12h7M12 14v7"/>'),clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
+ bell:svg('<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>'),ok:svg('<path d="M20 6L9 17l-5-5"/>'),cam:svg('<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>'),up:svg('<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>'),eye:svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'),eyeoff:svg('<path d="M17.9 17.9A10.9 10.9 0 0112 20C5 20 1 12 1 12a18.5 18.5 0 015.1-5.9M9.9 4.2A9.1 9.1 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.2 3.2M1 1l22 22"/>'),home:svg('<path d="M3 11l9-8 9 8v10a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1z"/>'),menu:svg('<path d="M5 7h14M5 12h14M5 17h8"/>'),wheel:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 12h7M14 12h7M12 14v7"/>'),clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
 let db,auth,unsubs=[],pSub=[],adm=null,ready=false;const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
 if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
@@ -72,8 +72,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStor
 const mTel=e=>{const d=e.value.replace(/\D/g,'').slice(0,11);let r=d.slice(2);if(r.length>5)r=r.slice(0,5)+'-'+r.slice(5);e.value=d.length>2?d.slice(0,2)+' '+r:d};
 const mPl=e=>{const c=e.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);e.value=c.length==7&&/\d/.test(c[4])?c.slice(0,3)+'-'+c.slice(3):c};
 const olho=b=>{const i=b.previousElementSibling,h=i.type=='password';i.type=h?'text':'password';b.innerHTML=h?IC.eyeoff:IC.eye};
+function landing(){app.innerHTML=`<div class="hm"><h1>Quem é você?</h1><p>Escolha seu perfil para entrar.</p><div class="hg">
+ <a class="pf" href="#/admin"><i>${IC.menu}</i><b>Operador</b><span>Gerencie a fila de motoristas.</span></a>
+ ${adm?'':`<a class="pf" href="#/motorista"><i>${IC.wheel}</i><b>Motorista</b><span>Veja sua posição e confirme a chegada.</span></a>`}</div></div>`}
 function route(){clear();if(!db){app.innerHTML='<div class="pad">Configure o Firebase em <b>config.js</b> (veja o README).</div>';return}
- const h=location.hash;app.className=adm?'':h=='#/admin'||h=='#/motorista'?'n':'l';if(adm&&h!='#/admin'){location.hash='#/admin';return}
+ const h=location.hash;app.className=h=='#/admin'?(adm?'':'n'):h=='#/motorista'?'n':'l';if(adm&&h=='#/motorista'){location.replace('#/admin');return}
  h=='#/admin'?admin():h=='#/motorista'?cliente():landing()}
 if(!location.hash&&localStorage.meuId)location.hash='#/motorista';
 addEventListener('hashchange',()=>{(ready||!db)&&route()});
@@ -150,8 +153,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],vw='f',t
   const h=tb=='c'?' · chamado '+hhmm(f.chamadoEm):tb=='a'?' · chegou '+hhmm(f.chegouEm):'';
   return`<div class="row">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e?`<span class="tag">${esc(e.gaiola)}${e.presente?' ✓':''}</span>`:'<span class="tag n">fora da escala</span>'}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}</small></div>${b}</div>`};
  function draw(){const m=$('#m');if(!m)return;
-  $('#hd').innerHTML=`<div><h1>${vw=='f'?'Fila de Motoristas':'Escalados'}</h1><small>${vw=='f'?E.length+' escalados hoje':E.filter(e=>e.presente).length+' de '+E.length+' presentes'}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut()">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
-  $('#nv').innerHTML=`<a class="${vw=='f'?'on':''}" onclick="V('f')">${IC.list}Fila</a><a class="${vw=='e'?'on':''}" onclick="V('e')">${IC.clip}Escalados</a>`;
+  $('#hd').innerHTML=`<div><h1>${vw=='f'?'Fila de Motoristas':'Escalados'}</h1><small>${vw=='f'?E.length+' escalados hoje':E.filter(e=>e.presente).length+' de '+E.length+' presentes'}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&(location.replace('#/'),auth.signOut())">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
+  $('#nv').innerHTML=`<a class="${vw=='f'?'on':''}" onclick="V('f')">${IC.list}Fila</a><a class="${vw=='e'?'on':''}" onclick="V('e')">${IC.clip}Escalados</a><a href="#/">${IC.home}Início</a>`;
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb];
    m.innerHTML=`<div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b${k=='c'?' style="color:var(--g)"':''}>${v}</b><small>${n}</small></button>`).join('')}</div>
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
