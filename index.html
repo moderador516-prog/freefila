@@ -132,14 +132,17 @@ function csv(dia,L){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',T=ms=>ms
  const x='\ufeff'+['Nome','Placa','Tipo','Gaiola','Entrou','Chamado','Chegou','Espera (min)','Carregamento (min)','Situação','Faltas'].join(';')+'\n'+L.map(r=>[r.nome,r.placa,r.tipo,r.gaiola,T(r.entrou),T(r.chamado),T(r.chegou),w(r.entrou,r.chamado),w(r.chegou,r.fim),SIT[r.status]||r.status,r.faltas||0].map(q).join(';')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/csv;charset=utf-8'}));a.download='fila-'+dia+'.csv';a.click()}
 const ttl=document.title;let AC,alT,pT,WL;
-const unlock=()=>{try{AC=AC||new AudioContext();AC.resume()}catch(e){}};['click','touchstart','keydown'].forEach(e=>addEventListener(e,unlock,{passive:true}));
+const unlock=()=>{try{AC=AC||new AudioContext();AC.resume();carregaSom()}catch(e){}};
+let SOM,SRC,baixando=false;
+function carregaSom(){if(SOM||baixando||!AC)return;baixando=true;fetch('chamada.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(x=>SOM=x).catch(()=>{}).finally(()=>baixando=false)}
+function calar(){try{SRC&&SRC.stop()}catch(e){}SRC=null}['click','touchstart','keydown'].forEach(e=>addEventListener(e,unlock,{passive:true}));
 function beep(f,d){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-function ring(){beep(880,.22);setTimeout(()=>beep(1175,.22),280);navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}
-function parar(){clearInterval(alT);clearTimeout(pT);navigator.vibrate&&navigator.vibrate(0);$('#al').style.display='none';document.title=ttl}
+function ring(){if(SOM&&AC){calar();SRC=AC.createBufferSource();SRC.buffer=SOM;SRC.connect(AC.destination);SRC.start()}else{beep(880,.22);setTimeout(()=>beep(1175,.22),280)}navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}
+function parar(){calar();clearInterval(alT);clearTimeout(pT);navigator.vibrate&&navigator.vibrate(0);$('#al').style.display='none';document.title=ttl}
 function alerta(k){const c=k=='c',t=c?'SUA VEZ!':'VOCÊ É O PRÓXIMO',m=c?'Dirija-se ao pátio de carregamento.':'Fique atento, você será chamado em breve.';
  if(document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:m,icon:'icon.svg',badge:'icon.svg',vibrate:[400,200,400,200,600],requireInteraction:true,tag:'fila',renotify:true})).catch(()=>{});
  const a=$('#al');a.innerHTML=`<div class="bell">${IC.bell}</div><h1>${t}</h1><p>${m}</p><button class="btn w" style="background:#fff;color:var(--gd);max-width:320px" onclick="parar()">Ok, entendi</button>`;a.style.display='flex';
- document.title=t;clearInterval(alT);clearTimeout(pT);ring();if(c)alT=setInterval(ring,2500);else pT=setTimeout(parar,8000)}
+ document.title=t;clearInterval(alT);clearTimeout(pT);ring();if(c)alT=setInterval(ring,3500);else pT=setTimeout(parar,8000)}
 async function wake(){try{if(!WL||WL.released)WL=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.meuId)wake()});
 const mTel=e=>{const d=e.value.replace(/\D/g,'').slice(0,11);let r=d.slice(2);if(r.length>5)r=r.slice(0,5)+'-'+r.slice(5);e.value=d.length>2?d.slice(0,2)+' '+r:d};
@@ -189,11 +192,12 @@ async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
  try{await b.commit()}catch(x){bt.disabled=false;return alert('Não foi possível entrar na fila.')}
  localStorage.meuId=r.id;localStorage.perfil=JSON.stringify({nome,placa,tipo,foto:f});avisos={};cliente()}
 function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
+ const re=setInterval(()=>{if(avisos.c&&Date.now()-avisos.c>=3e5){avisos.c=Date.now();alerta('c')}},10000);unsubs.push(()=>{clearInterval(re);parar()});
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
   const F=s.docs.map(d=>({id:d.id,...d.data()})).filter(deHoje),me=F.find(f=>f.id==id);if(avisos.c&&(!me||me.status!='chamado')){parar();avisos.c=0}if(me&&['espera','chamado'].includes(me.status))wake();
   const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">${ic('back')}Início</a>`;
   if(!me||['saiu','finalizado','ausente'].includes(me.status)){wrap(`<div class="bell m">${IC.ok}</div><div class="lbl m">${me?(me.status=='ausente'?'CHAMADA NÃO ATENDIDA':'ATENDIMENTO CONCLUÍDO'):'VOCÊ SAIU DA FILA'}</div><br><button class="btn w" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button>`);return}
-  if(me.status=='chamado'){if(!avisos.c){avisos.c=1;alerta('c')}
+  if(me.status=='chamado'){if(!avisos.c){avisos.c=Date.now();alerta('c')}
    wrap(`<div class="bell">${IC.bell}</div><div class="lbl">VOCÊ FOI CHAMADO</div><div class="pos" style="font-size:30px;margin:12px 0 20px">Dirija-se ao pátio</div><div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><br><button class="btn w" onclick="chegada('${id}')">${ic('ok')}Confirmar Chegada</button><p class="sub" style="font-size:12px">Confirme quando estiver no pátio</p>`);return}
   if(me.status=='chegou'){wrap(`<div class="bell">${IC.ok}</div><div class="lbl">CHEGADA CONFIRMADA</div><p class="sub">Aguarde as orientações da equipe.</p><div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><div class="kv">Chegada às<b>${hhmm(me.chegouEm)}</b></div><br><button class="btn o" onclick="finalizar('${id}')">Finalizar carregamento</button><p class="sub" style="font-size:12px">Opcional: avise quando terminar de carregar.</p>`);return}
   avisos.c=0;const ahead=F.filter(f=>f.status=='espera'&&f.criado<me.criado).length,est=(ahead+1)*(stats(F).carga||600000);
