@@ -43,7 +43,7 @@ a.btn{text-decoration:none;display:inline-block}.row{flex-wrap:wrap}.row .i{flex
 .ac select{width:auto;max-width:160px;padding:7px 8px;font-size:13px}.gh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:#F2F5F3;font-size:13px}.gh select{width:auto;max-width:190px;padding:6px;font-size:13px}.gh small{color:var(--m)}
 .hv{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;font-weight:600;color:#B45309}.hv i{width:9px;height:9px;border-radius:50%;background:#F59E0B;flex:none}
 #pr{display:none}
-@media print{body>*:not(#pr){display:none!important}#pr{display:block!important;font:14px/1.3 Arial,sans-serif;color:#000}#pr table{width:100%;border-collapse:collapse}#pr th,#pr td{border:1px solid #000;padding:6px 8px;text-align:left}#pr td.as{height:38px;width:34%}#pr thead{display:table-header-group}#pr tr{page-break-inside:avoid}@page{margin:12mm}}
+@media print{body>*:not(#pr){display:none!important}#pr{display:block!important;font:14px/1.3 Arial,sans-serif;color:#000}#pr table{width:100%;border-collapse:collapse}#pr th,#pr td{border:0;border-bottom:1px solid #999;padding:6px 8px;text-align:left}#pr th+th,#pr td+td{border-left:1px solid #999}#pr td.as{height:38px;width:34%}#pr thead{display:table-header-group}#pr tr{page-break-inside:avoid}@page{margin:12mm}}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:6px;flex:none}.btn.x .ic,.tag .ic{margin:0}.tag .ic{margin-left:4px}
 /* áreas do sistema no celular (barra de status e botões do Android) */
 nav.bn{padding-bottom:env(safe-area-inset-bottom,0px);z-index:4}
@@ -67,6 +67,7 @@ html{background:#fff;color-scheme:light}body{overscroll-behavior:none}
 .top{position:sticky;top:0;background:#fff;z-index:3}
 #app.adm{height:100vh;height:100dvh;min-height:0;overflow:hidden}.adm .top{flex:none}#app.adm #m{flex:1;min-height:0;overflow-y:auto}.adm .stats{position:sticky;top:0;background:#fff;z-index:2}
 @media(max-width:899px){#app.adm nav.bn{position:static;transform:none;flex:none}#app.adm #m{padding-bottom:0}}
+.md{position:fixed;inset:0;z-index:50;background:#0006;display:grid;place-items:center;padding:20px}.md form{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:340px}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -107,9 +108,9 @@ function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,
  for(let i=1;i<c.length;i++){const d=c[i].chamadoEm-c[i-1].chamadoEm;if(d<7200000)g.push(d)}
  return{espera:av(c.map(f=>f.chamadoEm-(f.entrou||f.criado))),carga:av(g)}}
 const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
-const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora'];
+const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora','STI','PGL'];
 const key=c=>norm(String(c).normalize('NFD').replace(/[\u0300-\u036f]/g,''));
-const cod=c=>{c=String(c).trim();const m=c.toUpperCase().match(/^(CX|MX)\s*-?\s*0*(\d+)$/);return m?m[1]+m[2]:CIDADES.find(x=>key(x)==key(c))||c.toUpperCase()};
+const cod=c=>{c=String(c).trim();if(/^\d+$/.test(c))c='CX'+c;const m=c.toUpperCase().match(/^(CX|MX)\s*-?\s*0*(\d+)$/);return m?m[1]+m[2]:CIDADES.find(x=>key(x)==key(c))||c.toUpperCase()};
 const CONF=(window.EMAILS_ALTO_VALOR||[]).map(e=>e.toLowerCase());const LIM=10,SIT={espera:'Aguardando',chamado:'Chamado',chegou:'Chegou',finalizado:'Finalizado',saiu:'Saiu',ausente:'Não compareceu'};
 const mins=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'agora':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const delAll=async r=>{for(let i=0;i<r.length;i+=450){const b=db.batch();r.slice(i,i+450).forEach(x=>b.delete(x));await b.commit()}};
@@ -213,7 +214,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const esc_=f=>D[f.id]&&(E.find(e=>norm(e.placa)==norm(D[f.id].placa))||E.find(e=>key(e.nome)==key(D[f.id].nome||''))),off=f=>E.length&&D[f.id]&&!esc_(f);
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
  function chk(){if(conf||!ld.f||!ld.d||!ld.e)return;
-  F.filter(f=>['espera','chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}});
+  F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}});
   const o=F.filter(f=>f.status=='espera'&&off(f)).map(f=>f.id);if(seen&&o.some(i=>!seen.has(i)))ring();seen=new Set(o)}
  window.V=v=>{vw=v;draw();$('#m').scrollTop=0};window.S=t=>{tb=t;draw();$('#m').scrollTop=0};
  window.chamar=id=>{const r=db.collection('fila').doc(id);db.runTransaction(async t=>{const d=await t.get(r);if(d.data().status!='espera')throw 'x';t.update(r,{status:'chamado',chamadoEm:Date.now()})}).catch(e=>e=='x'&&alert('Este motorista já foi chamado ou saiu da fila.'))};
@@ -251,6 +252,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const outros=nomes(c);if(outros&&!confirm(c+' já está selecionada para '+outros+'. Dividir a rota?')){el.checked=false;return}rr(key(c)).set(...poeRota(c,eid).slice(1))};
  window.abre=(id,o)=>{if(o)abr=id;else if(abr==id)abr=''};
  window.delRota=id=>confirm('Excluir esta rota?')&&rr(id).delete();
+ window.novaRota=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form><b>Adicionar rota</b><input placeholder="Nome ou número da rota" required style="margin:12px 0"><button class="btn w">Confirmar</button><button type="button" class="btn t" style="width:100%">Cancelar</button></form>`;
+  app.appendChild(d);const i=d.querySelector('input');i.focus();d.querySelector('[type=button]').onclick=()=>d.remove();
+  d.querySelector('form').onsubmit=ev=>{ev.preventDefault();if(!i.value.trim())return;rr(key(cod(i.value))).set(...poeRota(cod(i.value)).slice(1));d.remove()}};
  window.syncRotas=async()=>{if(!window.ROTAS_URL)return alert('Configure ROTAS_URL em config.js com o endereço do script.');
   try{const u=new URL(window.ROTAS_URL);u.searchParams.set('data',hoje());const j=await(await fetch(u,{cache:'no-store'})).json();if(j.erro)return alert(j.erro);
    const wb=XLSX.read(j.b64,{type:'base64'}),L=new Set();wb.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1}).forEach(l=>l.forEach(v=>[...String(v).toUpperCase().matchAll(/(?<![A-Z0-9])(CX|MX)\s*-?\s*0*([1-9]\d{0,2})(?![A-Z0-9])/g)].forEach(m=>L.add(m[1]+m[2])))));
@@ -318,13 +322,14 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   else if(vw=='r'){const linha=r=>{const ids=(r.motoristas||[]).filter(i=>E.some(e=>e.id==i));
     return`<div class="row"><div class="i"><b>${esc(r.codigo)}${ids.length>1?`<span class="tag">dividida ÷${ids.length}</span>`:''}</b><small>${esc(nomes(r.codigo))||'sem motorista'}</small></div>${r.fixa||CIDADES.includes(r.codigo)?'':`<button class="btn x sm" onclick="delRota('${r.id}')" aria-label="Excluir rota">${ic('x')}</button>`}
     <details class="menu"${abr==r.id?' open':''} ontoggle="abre('${r.id}',this.open)"><summary>Selecionar motoristas</summary><div>${E.map(e=>`<label><input type="checkbox"${ids.includes(e.id)?' checked':''} onchange="marca('${esc(r.codigo)}','${e.id}',this)">${esc(e.nome)} · ${esc(e.placa)}${e.presente?' · presente':''}</label>`).join('')||'<p class="sub">Adicione motoristas em Escalados.</p>'}</div></details></div>`};
-   m.innerHTML=`<div class="sec-row"><button class="btn t" style="color:var(--gd);text-decoration:underline" onclick="syncRotas()">Buscar rotas do dia no Drive</button></div>${lista().map(linha).join('')}`}
+   const n=p=>RT.filter(r=>new RegExp('^'+p+'\\d+$').test(r.codigo)).length;
+   m.innerHTML=`<div class="mt">Hoje (${hoje().split('-').reverse().join('/')}) <b>${n('CX')} CX</b> e <b>${n('MX')} MX</b> · <a onclick="novaRota()" style="cursor:pointer;color:var(--gd);text-decoration:underline">adicionar rota manualmente</a></div><div class="sec-row"><button class="btn t" style="color:var(--gd);text-decoration:underline" onclick="syncRotas()">Buscar rotas do dia no Drive</button></div>${lista().map(linha).join('')}`}
   else if(vw=='v')drawV();
-  else{if(!$('#en'))m.innerHTML=`<div class="pad"><form class="add" onsubmit="addEsc(event)"><input id="en" list="nomes" placeholder="Nome do motorista" autocomplete="off" required oninput="sugPlaca(this.value)"><input id="ep" placeholder="Placa de hoje" maxlength="8" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" required><input id="eg" placeholder="CX / MX (opcional)"><button class="btn" style="grid-column:1/-1">Adicionar motorista</button></form><datalist id="nomes"></datalist>
+  else{if(!$('#en'))m.innerHTML=`<div class="pad"><form class="add" onsubmit="addEsc(event)"><input id="en" list="nomes" placeholder="Nome do motorista" autocomplete="off" required oninput="sugPlaca(this.value)"><input id="ep" placeholder="Placa de hoje" maxlength="8" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" required><input id="eg" placeholder="Rota (só número = CX)"><button class="btn" style="grid-column:1/-1">Adicionar motorista</button></form><datalist id="nomes"></datalist>
    <label class="up sec" style="justify-content:center;margin-top:8px">${IC.up}<span style="flex:none">Selecionar planilha</span><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></label>
    <input id="q" placeholder="Buscar nome, placa ou CX" value="${esc(busca)}" oninput="busca(this.value)"></div><div id="el"></div>`;
    $('#nomes').innerHTML=[...conhecidos().keys()].map(n=>`<option value="${esc(n)}">`).join('');
    const q=norm(busca),l=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola).includes(q));
-   $('#el').innerHTML=l.map(e=>`<div class="row"><div class="av">${esc(ini(e.nome))}</div><div class="i"><b>${esc(e.nome)}${tagE(e)?`<span class="tag">${esc(tagE(e))}</span>`:''}</b><small>${esc(e.placa)}${naFila(e)?' · '+SIT[naFila(e).status]:''}</small>${hvTag(e)}</div><div class="ac">${rts(e.id)?'':`<button class="btn t sm" onclick="addCx('${e.id}')">+ CX</button>`}<button class="btn t sm" onclick="delEsc('${e.id}')">Remover</button><button class="btn ${e.presente?'l':'k'}" onclick="checkin('${e.id}',${!e.presente})">${e.presente?ic('ok')+'Presente':'Check-in'}</button></div></div>`).join('')}}
+   $('#el').innerHTML=l.map(e=>`<div class="row"><div class="av">${esc(ini(e.nome))}</div><div class="i"><b>${esc(e.nome)}${tagE(e)?`<span class="tag">${esc(tagE(e))}</span>`:''}</b><small>${esc(e.placa)}${naFila(e)?' · '+SIT[naFila(e).status]:''}</small>${hvTag(e)}</div><div class="ac">${rts(e.id)?'':`<button class="btn t sm" onclick="addCx('${e.id}')">+ CX</button>`}<button class="btn t sm" onclick="delEsc('${e.id}')">Remover</button>${(naFila(e)||{}).status=='finalizado'?`<span class="tag n">Finalizado</span>`:e.presente?`<button class="btn l" disabled style="cursor:default">${ic('ok')}Presente</button>`:`<button class="btn k" onclick="checkin('${e.id}',true)">Check-in</button>`}</div></div>`).join('')}}
  draw()}
 </script></body></html>
