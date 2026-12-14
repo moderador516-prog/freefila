@@ -71,6 +71,12 @@ html{background:#fff;color-scheme:light}body{overscroll-behavior:none}
 .gi{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}button.tag{flex:none;margin:0;border:1px solid var(--g);background:#fff;cursor:pointer;padding:4px 8px}button.tag.ok{background:var(--gl)}.hv.ok{color:var(--gd)}.hv.ok i{background:var(--g)}
 .pad label.imp{display:flex;justify-content:center;margin:0}
 .lks{display:flex;gap:18px;justify-content:center;margin-bottom:10px}.lks a{cursor:pointer;color:var(--gd);text-decoration:underline;font-size:14px}.imp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;cursor:pointer;font-size:13px;padding:10px}.add .imp:first-child{grid-column:auto}.imp svg{width:18px;height:18px}
+.prog{padding:14px 20px 4px;font-size:13px}.prog>div:first-child{display:flex;justify-content:space-between;margin-bottom:6px}.prog small{color:var(--m)}.trk{height:10px;border-radius:6px;background:var(--gl);overflow:hidden}.trk i{display:block;height:100%;background:var(--g);transition:width .3s}
+.tr{display:grid;grid-template-columns:26px minmax(0,1fr) 54px 44px 82px;gap:6px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--b);font-size:13px;overflow-wrap:anywhere}
+.tr.th{font-size:11px;font-weight:700;color:var(--m);background:#F7F9F8}summary.tr{cursor:pointer;list-style:none}summary.tr::-webkit-details-marker{display:none}.tr b,.tr small{display:block}.tr small{color:var(--m);font-size:12px}.tr .c{text-align:center}
+.num{width:24px;height:24px;border-radius:50%;background:#F3F4F6;display:grid;place-items:center;font-weight:700;font-size:12px}.top1{background:var(--gl)}.top1 .num{background:var(--g);color:#fff}
+.pill{border-radius:8px;padding:5px 2px;text-align:center;font-size:11px;font-weight:600;background:#F3F4F6;color:var(--m)}.pill.w{background:#FFF0DB;color:#B45309}.pill.c{background:#E0F0FF;color:#1D6FB8}.pill.p{background:#E8E9FF;color:#3F45B5}.pill.ok{background:var(--gl);color:var(--gd)}.pill.a{background:#FBE3E1;color:#C0392B}
+.det{padding:10px 14px 12px;border-bottom:1px solid var(--b);background:#FAFBFA}.det .ac{display:flex;justify-content:flex-end;gap:8px}.det>small{color:var(--m);font-weight:600}.chk{max-height:220px;overflow:auto}.chk label{display:flex;gap:10px;align-items:center;margin:0;padding:8px 0}.chk input{width:18px;height:18px;accent-color:var(--g)}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -248,7 +254,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    for(const p of va)await db.collection('altoValor').doc(p.id).update({mot:Ra.filter(r=>r.codigo==p.rota).flatMap(r=>r.motoristas||[]).map(i=>(Ea.find(e=>e.id==i)||{}).nome).filter(Boolean).join(' / ')});
    await delAll([...vf.flatMap(f=>[db.collection('fila').doc(f.id),db.collection('dados').doc(f.id)]),...ve.map(e=>db.collection('escalados').doc(e.id)),...vr.map(r=>db.collection('rotas').doc(r.id))])}
   catch(x){console.error(x)}limpando=false}
- window.checkin=(id,v)=>db.collection('escalados').doc(id).update({presente:v});
+ window.checkin=(id,v)=>db.collection('escalados').doc(id).update({presente:v,presenteEm:Date.now()});
  window.limpaEsc=async()=>{if(!confirm('Apagar toda a escala?'))return;await delAll(E.map(e=>db.collection('escalados').doc(e.id)))};
  window.limpaCad=async()=>{const n=parseInt(prompt('Apagar cadastros (nome, telefone e foto) de motoristas que não entram na fila há mais de quantos dias?','90'));if(!n)return;
   const lim=Date.now()-n*864e5,old=Object.keys(M).filter(k=>!(M[k].ultimo>lim));if(!old.length)return alert('Nenhum cadastro antigo.');
@@ -329,6 +335,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   if(!av2)$('#nv').innerHTML=['f','e','v','h'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.box,IC.hist][i]}${['Fila','Escala','Alto valor','Histórico'][i]}</a>`).join('');
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb],O=W.filter(f=>off(f));
    m.innerHTML=`<div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b${k=='c'?' style="color:var(--g)"':''}>${v}</b><small>${n}</small></button>`).join('')}</div>
+   ${(()=>{const T_=F.filter(f=>deHoje(f)&&['espera','chamado','chegou','finalizado'].includes(f.status)),k=T_.filter(f=>f.status=='finalizado').length,p=T_.length?Math.round(k*100/T_.length):0;
+   return`<div class="prog"><div><span>Progresso da fila</span><b>${p}%</b></div><div class="trk" role="progressbar" aria-label="Progresso da fila" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div><small>${k} de ${T_.length} finalizado(s)</small></div>`})()}
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
    ${O.length?`<div class="ban">${ic('warn')}Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
    ${tb=='w'&&W.length?'<div class="pad" style="padding-bottom:6px"><button class="btn w" onclick="proximo()">Chamar próximo</button></div>':''}
@@ -344,14 +352,16 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    $('#sum').innerHTML=`Hoje (${hoje().split('-').reverse().join('/')}) <b>${n('CX')} CX</b> e <b>${n('MX')} MX</b>`;
    const menu=(k,t,op)=>`<details class="menu"${abr==k?' open':''} ontoggle="abre('${k}',this.open)"><summary>${t}</summary><div>${op}</div></details>`;
    const box=(c,eid,on,txt)=>`<label><input type="checkbox"${on?' checked':''} onchange="marca('${esc(c)}','${eid}',this)">${esc(txt)}</label>`;
-   const mot=e=>{const R_=minhas(e),tags=R_.length?R_.map(r=>r.codigo):[tagE(e)].filter(Boolean),f=naFila(e);
-    return`<div class="row"><div class="i"><b>${tags.map(c=>`<span class="tag" style="margin:0 6px 0 0">${esc(c)}</span>`).join('')}${esc(e.nome)}</b><small>${esc(e.placa)}${R_.length?'':' · sem rota'}${f?' · '+SIT[f.status]:''}</small>${hvTag(e)}</div><div class="ac"><button class="btn t sm" onclick="delEsc('${e.id}')">Remover</button>${(f||{}).status=='finalizado'?'<span class="tag n">Finalizado</span>':e.presente?`<button class="btn l" disabled style="cursor:default">${ic('ok')}Presente</button>`:`<button class="btn k" onclick="checkin('${e.id}',true)">Check-in</button>`}</div>
-    ${menu('e'+e.id,'Atribuir rotas',L.map(r=>box(r.codigo,e.id,(r.motoristas||[]).includes(e.id),r.codigo+(nomes(r.codigo)?' — '+nomes(r.codigo):''))).join(''))}</div>`};
+   const cheg=e=>{const f=naFila(e);return f?f.entrou||f.criado:e.presenteEm||0};
+   const situ=e=>{const f=naFila(e),x=f&&f.status;return{espera:['Aguardando','w'],chamado:['Chamado','c'],chegou:['No pátio','p'],finalizado:['Finalizado','f'],ausente:['Ausente','a']}[x]||(e.presente?['Presente','ok']:['Pendente','f'])};
+   const mot=(e,i)=>{const R_=minhas(e),tags=R_.length?R_.map(r=>r.codigo):[tagE(e)].filter(Boolean),f=naFila(e),[st,cl]=situ(e),t=cheg(e),tipo=f&&D[f.id]?D[f.id].tipo:'';
+    return`<details class="tl"${abr=='e'+e.id?' open':''} ontoggle="abre('e${e.id}',this.open)"><summary class="tr${i?'':' top1'}"><span class="num">${i+1}</span><span><b>${esc(e.nome)}</b><small>${esc(e.placa)}</small>${hvTag(e)}</span><span class="c"><b>${tags.map(esc).join('<br>')||'–'}</b><small>${esc(tipo||'')}</small></span><span class="c">${t?hhmm(t):'–'}</span><span class="pill ${cl}">${st}</span></summary>
+    <div class="det"><div class="ac">${e.presente||f?'':`<button class="btn k" onclick="checkin('${e.id}',true)">Check-in</button>`}<button class="btn t sm" onclick="delEsc('${e.id}')">Remover</button></div><small>Atribuir rotas</small><div class="chk">${L.map(r=>box(r.codigo,e.id,(r.motoristas||[]).includes(e.id),r.codigo+(nomes(r.codigo)?' — '+nomes(r.codigo):''))).join('')}</div></div></details>`};
    const livre=r=>`<div class="row"><div class="i"><b>${esc(r.codigo)}</b><small>sem motorista</small></div>${r.fixa||CIDADES.includes(r.codigo)?'':`<button class="btn x sm" onclick="delRota('${r.id}')" aria-label="Excluir rota">${ic('x')}</button>`}
     ${menu('r'+r.id,'Atribuir motoristas',E.map(e=>box(r.codigo,e.id,false,e.nome+' · '+e.placa)).join('')||'<p class="sub">Adicione um motorista.</p>')}</div>`;
    const ord=e=>(minhas(e)[0]||{}).codigo||e.gaiola||'~';
-   const M_=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola+rts(e.id)).includes(q)).sort((a,b)=>ord(a).localeCompare(ord(b),'pt',{numeric:true}));
+   const M_=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola+rts(e.id)).includes(q)).sort((a,b)=>(cheg(a)||Infinity)-(cheg(b)||Infinity)||ord(a).localeCompare(ord(b),'pt',{numeric:true}));
    const S_=L.filter(r=>!E.some(e=>(r.motoristas||[]).includes(e.id))&&(!q||norm(r.codigo).includes(q)));
-   $('#el').innerHTML=`<div class="gh"><b>Motoristas</b><small>${M_.length}</small></div>${M_.map(mot).join('')||'<p class="mt">Nenhum motorista.</p>'}<div class="gh"><b>Rotas sem motorista</b><small>${S_.length}</small></div>${S_.map(livre).join('')||'<p class="mt">Nenhuma.</p>'}`}}
+   $('#el').innerHTML=`<div class="tr th"><span>#</span><span>Motorista / Placa</span><span class="c">Rota</span><span class="c">Chegada</span><span class="c">Status</span></div>${M_.map(mot).join('')||'<p class="mt">Nenhum motorista.</p>'}<div class="gh"><b>Rotas sem motorista</b><small>${S_.length}</small></div>${S_.map(livre).join('')||'<p class="mt">Nenhuma.</p>'}`}}
  draw()}
 </script></body></html>
