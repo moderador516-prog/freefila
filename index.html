@@ -1,10 +1,10 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fila de Motoristas</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--g:#4CB96B;--gd:#2F9650;--gl:#E8F5EC;--t:#1F2124;--m:#8A9099;--b:#E8EAED}
 *{box-sizing:border-box}body{margin:0;background:#fff;font:15px Inter,system-ui,sans-serif;color:var(--t)}
-#app{max-width:480px;min-height:100vh;margin:0 auto;background:#fff;display:flex;flex-direction:column}
+#app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 14px;border-bottom:1px solid var(--b)}
 .top h1{margin:0;font-size:21px;font-weight:700}.top small{color:var(--m);font-size:13px}
 .av{width:36px;height:36px;border-radius:50%;background:#E9EAEC;display:grid;place-items:center;font:700 13px Inter,system-ui;color:#555;object-fit:cover;flex:none;border:0;cursor:default}
@@ -44,6 +44,16 @@ a.btn{text-decoration:none;display:inline-block}.row{flex-wrap:wrap}.row .i{flex
 .hv{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;font-weight:600;color:#B45309}.hv i{width:9px;height:9px;border-radius:50%;background:#F59E0B;flex:none}
 #pr{display:none}
 @media print{body>*:not(#pr){display:none!important}#pr{display:block!important;font:14px/1.3 Arial,sans-serif;color:#000}#pr table{width:100%;border-collapse:collapse}#pr th,#pr td{border:1px solid #000;padding:6px 8px;text-align:left}#pr td.as{height:38px;width:34%}#pr thead{display:table-header-group}#pr tr{page-break-inside:avoid}@page{margin:12mm}}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:6px;flex:none}.btn.x .ic,.tag .ic{margin:0}.tag .ic{margin-left:4px}
+/* áreas do sistema no celular (barra de status e botões do Android) */
+nav.bn{padding-bottom:env(safe-area-inset-bottom,0px);z-index:4}
+#app:not(:has(nav.bn)){padding-bottom:env(safe-area-inset-bottom,0px)}
+.top{padding-top:calc(20px + env(safe-area-inset-top,0px))}.hm{padding-top:calc(48px + env(safe-area-inset-top,0px))}#th{top:calc(12px + env(safe-area-inset-top,0px))}
+@media(min-width:900px){.hm{padding-top:72px}}
+/* ações secundárias: importar e exportar */
+.btn.t{background:none;border:0;color:var(--m);font-weight:600;font-size:13px;padding:10px}
+.sec-row{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.pad label.up.sec{background:none;border:1px dashed #D5D8DC;color:var(--m);font-weight:600;font-size:13px;padding:10px 12px}.up.sec svg{width:18px;height:18px}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -60,8 +70,22 @@ const av=a=>a.length?a.reduce((x,y)=>x+y)/a.length:null;
 const ini=n=>(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
 const avt=(d,c='')=>d&&d.foto?`<img class="av ${c}" src="${d.foto}">`:`<div class="av ${c}">${esc(ini(d&&d.nome))}</div>`;
 const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const IC={list:svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),truck:svg('<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'),
+const IC={back:svg('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
+ lock:svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>'),
+ clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+ sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+ moon:svg('<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'),
+ warn:svg('<path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01"/>'),
+ print:svg('<path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/>'),
+ down:svg('<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>'),
+ trash:svg('<path d="M3 6h18M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/>'),
+ x:svg('<path d="M18 6L6 18M6 6l12 12"/>'),
+ chat:svg('<path d="M21 11.5a8.4 8.4 0 01-9 8.4 8.5 8.5 0 01-3.8-.9L3 21l2-5.2a8.4 8.4 0 01-.9-3.8 8.5 8.5 0 018.5-8.5 8.4 8.4 0 018.4 8z"/>'),
+ undo:svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>'),
+ power:svg('<path d="M18.4 6.6a9 9 0 11-12.8 0M12 2v10"/>'),
+ list:svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),truck:svg('<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'),
  bell:svg('<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>'),ok:svg('<path d="M20 6L9 17l-5-5"/>'),cam:svg('<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>'),up:svg('<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>'),eye:svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'),eyeoff:svg('<path d="M17.9 17.9A10.9 10.9 0 0112 20C5 20 1 12 1 12a18.5 18.5 0 015.1-5.9M9.9 4.2A9.1 9.1 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.2 3.2M1 1l22 22"/>'),home:svg('<path d="M3 11l9-8 9 8v10a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1z"/>'),menu:svg('<path d="M5 7h14M5 12h14M5 17h8"/>'),wheel:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 12h7M14 12h7M12 14v7"/>'),rota:svg('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>'),box:svg('<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>'),hist:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
+const ic=n=>IC[n].replace('<svg ','<svg class="ic" aria-hidden="true" ');
 let db,auth,unsubs=[],pSub=[],adm=null,ready=false;const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
 if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
@@ -82,7 +106,7 @@ function parar(){clearInterval(alT);clearTimeout(pT);navigator.vibrate&&navigato
 function alerta(k){const c=k=='c',t=c?'SUA VEZ!':'VOCÊ É O PRÓXIMO',m=c?'Dirija-se ao pátio de carregamento.':'Fique atento, você será chamado em breve.';
  if(document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:m,icon:'icon.svg',badge:'icon.svg',vibrate:[400,200,400,200,600],requireInteraction:true,tag:'fila',renotify:true})).catch(()=>{});
  const a=$('#al');a.innerHTML=`<div class="bell">${IC.bell}</div><h1>${t}</h1><p>${m}</p><button class="btn w" style="background:#fff;color:var(--gd);max-width:320px" onclick="parar()">Ok, entendi</button>`;a.style.display='flex';
- document.title='🔔 '+t;clearInterval(alT);clearTimeout(pT);ring();if(c)alT=setInterval(ring,2500);else pT=setTimeout(parar,8000)}
+ document.title=t;clearInterval(alT);clearTimeout(pT);ring();if(c)alT=setInterval(ring,2500);else pT=setTimeout(parar,8000)}
 async function wake(){try{if(!WL||WL.released)WL=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.meuId)wake()});
 const mTel=e=>{const d=e.value.replace(/\D/g,'').slice(0,11);let r=d.slice(2);if(r.length>5)r=r.slice(0,5)+'-'+r.slice(5);e.value=d.length>2?d.slice(0,2)+' '+r:d};
@@ -100,10 +124,10 @@ addEventListener('hashchange',()=>{(ready||!db)&&route()});
 db?auth.onAuthStateChanged(u=>{const a=u&&!u.isAnonymous?u:null,ch=!ready||!a!=!adm;adm=a;ready=true;ch&&route()}):route();
 
 /* ---------- MOTORISTA ---------- */
-let foto='',avisos={},PF=null;const LGPD='<p class="sub" style="font-size:12px;margin-top:16px">🔒 Usamos seu nome, telefone, placa e foto apenas para organizar a fila de carregamento. Você pode pedir a exclusão dos seus dados à equipe a qualquer momento.</p>';
+let foto='',avisos={},PF=null;const LGPD='<p class="sub" style="font-size:12px;margin-top:16px">'+ic('lock')+'Usamos seu nome, telefone, placa e foto apenas para organizar a fila de carregamento. Você pode pedir a exclusão dos seus dados à equipe a qualquer momento.</p>';
 const topo=(h,t,a='')=>`<div class="top"><div><h1>${h}</h1><small>${t}</small></div>${a}</div>`;
 function cliente(){const id=localStorage.meuId;if(id)return fila(id);localStorage.tel?perfil(localStorage.tel):telefone()}
-function telefone(){app.innerHTML=topo('Fila de Motoristas','Informe seu telefone para entrar')+`<form class="pad" onsubmit="perfil($('#t').value,event)"><label>Telefone (WhatsApp)</label><input id="t" type="tel" inputmode="numeric" placeholder="16 99999-9999" oninput="mTel(this)" required><button class="btn w" style="margin-top:22px">Continuar</button>${LGPD}</form><a class="lk" href="#/">← Início</a>`}
+function telefone(){app.innerHTML=topo('Fila de Motoristas','Informe seu telefone para entrar')+`<form class="pad" onsubmit="perfil($('#t').value,event)"><label>Telefone (WhatsApp)</label><input id="t" type="tel" inputmode="numeric" placeholder="16 99999-9999" oninput="mTel(this)" required><button class="btn w" style="margin-top:22px">Continuar</button>${LGPD}</form><a class="lk" href="#/">${ic('back')}Início</a>`}
 async function perfil(t,e){e&&e.preventDefault();t=String(t).replace(/\D/g,'');if(t.length<10)return alert('Telefone inválido.');
  try{const r=await db.collection('motoristas').doc(t).get();PF=r.exists?r.data():null}catch(x){return alert('Erro de conexão. Tente novamente.')}
  localStorage.tel=t;form(t)}
@@ -115,7 +139,7 @@ function form(t){foto='';const d=PF||{};
  <label>Tipo de veículo</label><select id="tp">${['Utilitário','Moto','Veículo próprio'].map(x=>`<option${x==d.tipo?' selected':''}>${x}</option>`).join('')}</select>
  <button class="btn w" style="margin-top:22px">Entrar na fila</button>${LGPD}</form><a class="lk" href="#" onclick="delete localStorage.tel;telefone();return false">${d.nome?'Não sou eu':'Trocar telefone'}</a>`}
 function pic(i){const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,240/Math.min(im.width,im.height));
- c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('#pv').src=foto;$('#pv').style.display='grid';$('#fn').textContent='Foto selecionada ✓'};im.src=URL.createObjectURL(f)}
+ c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('#pv').src=foto;$('#pv').style.display='grid';$('#fn').innerHTML='Foto selecionada '+ic('ok')};im.src=URL.createObjectURL(f)}
 async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
  try{Notification.requestPermission()}catch(x){}
  const nome=novo?$('#n').value.trim():d.nome,placa=$('#pl').value.trim().toUpperCase(),tipo=$('#tp').value,f=foto||d.foto||'';
@@ -127,14 +151,14 @@ async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
 function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
   const F=s.docs.map(d=>({id:d.id,...d.data()})),me=F.find(f=>f.id==id);if(avisos.c&&(!me||me.status!='chamado')){parar();avisos.c=0}if(me&&['espera','chamado'].includes(me.status))wake();
-  const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">← Início</a>`;
+  const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">${ic('back')}Início</a>`;
   if(!me||['saiu','finalizado','ausente'].includes(me.status)){wrap(`<div class="bell m">${IC.ok}</div><div class="lbl m">${me?(me.status=='ausente'?'CHAMADA NÃO ATENDIDA':'ATENDIMENTO CONCLUÍDO'):'VOCÊ SAIU DA FILA'}</div><br><button class="btn w" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button>`);return}
   if(me.status=='chamado'){if(!avisos.c){avisos.c=1;alerta('c')}
-   wrap(`<div class="bell">${IC.bell}</div><div class="lbl">VOCÊ FOI CHAMADO</div><div class="pos" style="font-size:30px;margin:12px 0 20px">Dirija-se ao pátio</div><div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><br><button class="btn w" onclick="chegada('${id}')">✓ Confirmar Chegada</button><p class="sub" style="font-size:12px">Confirme quando estiver no pátio</p>`);return}
+   wrap(`<div class="bell">${IC.bell}</div><div class="lbl">VOCÊ FOI CHAMADO</div><div class="pos" style="font-size:30px;margin:12px 0 20px">Dirija-se ao pátio</div><div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><br><button class="btn w" onclick="chegada('${id}')">${ic('ok')}Confirmar Chegada</button><p class="sub" style="font-size:12px">Confirme quando estiver no pátio</p>`);return}
   if(me.status=='chegou'){wrap(`<div class="bell">${IC.ok}</div><div class="lbl">CHEGADA CONFIRMADA</div><p class="sub">Aguarde as orientações da equipe.</p><div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><div class="kv">Chegada às<b>${hhmm(me.chegouEm)}</b></div><br><button class="btn o" onclick="finalizar('${id}')">Finalizar carregamento</button><p class="sub" style="font-size:12px">Opcional: avise quando terminar de carregar.</p>`);return}
   avisos.c=0;const ahead=F.filter(f=>f.status=='espera'&&f.criado<me.criado).length,est=(ahead+1)*(stats(F).carga||600000);
   if(ahead==0&&!avisos.n){avisos.n=1;alerta('p')}
-  wrap(`<div class="bell m">${IC.bell}</div><div class="lbl m">VOCÊ ESTÁ NA FILA</div><div class="pos">#${ahead+1}</div><div class="sub">Posição na fila</div><div class="pill">⏱ Tempo estimado de espera: <b>${fmt(est)}</b></div><div class="kv">Entrou na fila às<b>${hhmm(me.entrou||me.criado)}</b></div><br><button class="btn o" onclick="sair('${id}')">Sair da fila</button>${window.Notification&&Notification.permission!='granted'?'<button class="btn k w" style="margin-top:14px" onclick="Notification.requestPermission().then(()=>this.remove())">🔔 Ativar notificações</button>':''}<p class="sub" style="font-size:12px">Mantenha o app aberto: a tela fica ligada enquanto você espera e o aviso toca com som e vibração.</p>`)}))}
+  wrap(`<div class="bell m">${IC.bell}</div><div class="lbl m">VOCÊ ESTÁ NA FILA</div><div class="pos">#${ahead+1}</div><div class="sub">Posição na fila</div><div class="pill">${ic('clock')}Tempo estimado de espera: <b>${fmt(est)}</b></div><div class="kv">Entrou na fila às<b>${hhmm(me.entrou||me.criado)}</b></div><br><button class="btn o" onclick="sair('${id}')">Sair da fila</button>${window.Notification&&Notification.permission!='granted'?'<button class="btn k w" style="margin-top:14px" onclick="Notification.requestPermission().then(()=>this.remove())">'+ic('bell')+'Ativar notificações</button>':''}<p class="sub" style="font-size:12px">Mantenha o app aberto: a tela fica ligada enquanto você espera e o aviso toca com som e vibração.</p>`)}))}
 function sair(id){if(confirm('Sair da fila?'))db.collection('fila').doc(id).update({status:'saiu'})}
 function finalizar(id){if(!confirm('Finalizar o carregamento?'))return;db.collection('fila').doc(id).update({status:'finalizado',fimEm:Date.now()}).then(()=>{delete localStorage.meuId;location.hash='#/'}).catch(()=>alert('Não foi possível finalizar.'))}
 function chegada(id){parar();db.collection('fila').doc(id).update({status:'chegou',chegouEm:Date.now()})}
@@ -142,8 +166,8 @@ function chegada(id){parar();db.collection('fila').doc(id).update({status:'chego
 /* ---------- TELÃO ---------- */
 function telao(){let lt=0;try{lt=localStorage.tema=='l'}catch(e){}
  app.classList.toggle('lt',!!lt);wake();
- app.innerHTML=`<button id="th" onclick="tema()">${lt?'🌙 Escuro':'☀️ Claro'}</button><div class="tv" id="tv"></div>`;
- window.tema=()=>{const l=app.classList.toggle('lt');try{localStorage.tema=l?'l':'d'}catch(e){}$('#th').textContent=l?'🌙 Escuro':'☀️ Claro'};
+ app.innerHTML=`<button id="th" onclick="tema()">${lt?ic('moon')+'Escuro':ic('sun')+'Claro'}</button><div class="tv" id="tv"></div>`;
+ window.tema=()=>{const l=app.classList.toggle('lt');try{localStorage.tema=l?'l':'d'}catch(e){}$('#th').innerHTML=l?ic('moon')+'Escuro':ic('sun')+'Claro'};
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
   const F=s.docs.map(d=>({id:d.id,...d.data()})),C=F.filter(f=>f.chamadoEm&&['chamado','chegou'].includes(f.status)).sort((a,b)=>b.chamadoEm-a.chamadoEm).slice(0,6),W=F.filter(f=>f.status=='espera').slice(0,3);
   const li=(f,i)=>`<div class="tl${i===0?' big':''}"><b>${esc(f.nome1||'–')}</b><span>${esc(f.placa||'')}</span></div>`,tv=$('#tv');
@@ -152,7 +176,7 @@ function telao(){let lt=0;try{lt=localStorage.tema=='l'}catch(e){}
 /* ---------- ADMIN ---------- */
 function admin(){app.innerHTML='';unsubs.push(()=>{pSub.forEach(u=>u());pSub=[]});adm?painel(adm):login()}
 function login(){app.innerHTML=`<div class="top"><div><h1>Fila de Motoristas</h1><small>Acesso administrativo</small></div></div><form class="pad" onsubmit="entrar(event)">
- <label>E-mail</label><input id="e" type="email" required><label>Senha</label><div class="pw"><input id="s" type="password" required><button type="button" onclick="olho(this)">${IC.eye}</button></div><button class="btn w" style="margin-top:22px">Entrar</button><p id="er" style="color:#D9534F"></p></form><a class="lk" href="#/">← Início</a>`}
+ <label>E-mail</label><input id="e" type="email" required><label>Senha</label><div class="pw"><input id="s" type="password" required><button type="button" onclick="olho(this)">${IC.eye}</button></div><button class="btn w" style="margin-top:22px">Entrar</button><p id="er" style="color:#D9534F"></p></form><a class="lk" href="#/">${ic('back')}Início</a>`}
 function entrar(e){e.preventDefault();auth.signInWithEmailAndPassword($('#e').value,$('#s').value).catch(()=>$('#er').textContent='E-mail ou senha inválidos.')}
 function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=[],AV=[],dv=hoje(),rd='',vw='f',tb='w',busca='',ld={},seen=null,auto={};
  app.innerHTML='<div class="top" id="hd"></div><div id="m" style="flex:1"></div><nav class="bn" id="nv"></nav>';
@@ -206,9 +230,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.dvSet=v=>{dv=v||hoje();drawV()};
  window.rdSet=el=>{rd=el.value=='__n'?mkRota(prompt('Código da nova rota:')):el.value;drawV(true)};
  window.bip=async el=>{const t=el.value.trim().toUpperCase().replace(/\s+/g,''),ms=$('#sm');el.value='';if(!t)return;
-  if(AV.some(p=>p.dia==dv&&p.tbr==t)){ring();ms.style.color='#C0392B';ms.textContent='⚠ '+t+' já foi bipado nesta data.';return}
+  if(AV.some(p=>p.dia==dv&&p.tbr==t)){ring();ms.style.color='#C0392B';ms.innerHTML=ic('warn')+esc(t)+' já foi bipado nesta data.';return}
   db.collection('altoValor').doc(dv+'_'+norm(t)).set({tbr:t,rota:rd,dia:dv,criado:Date.now()});
-  navigator.vibrate&&navigator.vibrate(60);beep(1400,.08);ms.style.color='';ms.textContent='✔ '+t+(rd?' → '+rd:'')};
+  navigator.vibrate&&navigator.vibrate(60);beep(1400,.08);ms.style.color='';ms.innerHTML=ic('ok')+esc(t)+(rd?' → '+esc(rd):'')};
  window.pkRota=(id,el)=>{let v=el.value;if(v=='__n'){v=mkRota(prompt('Código da nova rota:'));if(!v){drawV(true);return}}db.collection('altoValor').doc(id).update({rota:v})};
  window.pkDel=id=>confirm('Remover este pacote da lista?')&&db.collection('altoValor').doc(id).delete();
  window.limpaAV=()=>{const L=linhasAV();L.length&&confirm('Apagar os '+L.length+' pacotes de '+dBR()+'?')&&delAll(L.map(p=>db.collection('altoValor').doc(p.id)))};
@@ -220,10 +244,10 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Alto valor');XLSX.writeFile(wb,'alto-valor-'+dv+'.xlsx')};
  function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad"><label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
    <label>Bipar pacote (TBR)</label><input id="sc" autocomplete="off" autocapitalize="characters" placeholder="Bipe ou digite o TBR e Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0"></div>
-   <div style="display:flex;gap:8px"><button class="btn k" style="flex:1" onclick="imprimir()">🖨 Imprimir</button><button class="btn k" style="flex:1" onclick="xlsxAV()">⬇ Planilha</button></div><button class="btn o" style="margin-top:10px" onclick="limpaAV()">🗑 Limpar esta data</button></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
+   <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button></div><button class="btn o" style="margin-top:10px" onclick="limpaAV()">${ic('trash')}Limpar esta data</button></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
   const s=$('#rd'),o=rotaOpts();if(s.dataset.o!=o){s.dataset.o=o;s.innerHTML=o}s.value=rd;if($('#dv').value!=dv)$('#dv').value=dv;
   const G=[];linhasAV().forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
-  $('#vl').innerHTML=G.map(g=>`<div class="gh"><b>${g.r?'Rota '+esc(g.r):'Sem rota'}</b><small>${esc(nomes(g.r))||'sem motorista'} · ${g.p.length} pacote(s)</small></div>${g.p.map(p=>`<div class="row"><div class="i"><b style="font-family:monospace">${esc(p.tbr)}</b></div><div class="ac"><select data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')">✕</button></div></div>`).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhum pacote bipado nesta data.</p>';
+  $('#vl').innerHTML=G.map(g=>`<div class="gh"><b>${g.r?'Rota '+esc(g.r):'Sem rota'}</b><small>${esc(nomes(g.r))||'sem motorista'} · ${g.p.length} pacote(s)</small></div>${g.p.map(p=>`<div class="row"><div class="i"><b style="font-family:monospace">${esc(p.tbr)}</b></div><div class="ac"><select data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')" aria-label="Remover">${ic('x')}</button></div></div>`).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhum pacote bipado nesta data.</p>';
   $('#vl').querySelectorAll('select[data-v]').forEach(x=>x.value=x.dataset.v)}
  window.importar=async inp=>{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),ops=[];let n=0;
   const k=(r,re)=>{const x=Object.keys(r).find(y=>re.test(y.toLowerCase()));return x?String(r[x]).trim():''};
@@ -233,12 +257,12 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   for(let i=0;i<ops.length;i+=450){const b=db.batch();ops.slice(i,i+450).forEach(o=>b.set(...o));await b.commit()}
   alert(n+' escalados importados.');inp.value=''};
  const row=f=>{const d=D[f.id]||{},e=esc_(f),late=tb=='c'&&Date.now()-f.chamadoEm>=LIM*6e4,id=f.id;
-  const wa=d.tel?`<a class="btn l sm" target="_blank" rel="noopener" href="https://wa.me/${d.tel.length<=11?'55':''}${d.tel}?text=${encodeURIComponent('Sua vez, dirija-se ao pátio')}">💬 WhatsApp</a>`:'';
-  const b=tb=='w'?`${wa}<button class="btn k sm" onclick="pular('${id}')">Pular</button><button class="btn" onclick="chamar('${id}')">Chamar</button><button class="btn x" onclick="rem('${id}')">✕</button>`
-   :tb=='c'?`${wa}<button class="btn" onclick="chegou('${id}')">Chegou</button><button class="btn k sm" onclick="faltou('${id}')">↩ Não compareceu</button><button class="btn x sm" onclick="ausente('${id}')">Remover</button>`
+  const wa=d.tel?`<a class="btn l sm" target="_blank" rel="noopener" href="https://wa.me/${d.tel.length<=11?'55':''}${d.tel}?text=${encodeURIComponent('Sua vez, dirija-se ao pátio')}">${ic('chat')}WhatsApp</a>`:'';
+  const b=tb=='w'?`${wa}<button class="btn k sm" onclick="pular('${id}')">Pular</button><button class="btn" onclick="chamar('${id}')">Chamar</button><button class="btn x" onclick="rem('${id}')" aria-label="Remover">${ic('x')}</button>`
+   :tb=='c'?`${wa}<button class="btn" onclick="chegou('${id}')">Chegou</button><button class="btn k sm" onclick="faltou('${id}')">${ic('undo')}Não compareceu</button><button class="btn x sm" onclick="ausente('${id}')">Remover</button>`
    :`<button class="btn" onclick="fim('${id}')">Finalizar</button>`;
-  const h=tb=='c'?` · chamado ${hhmm(f.chamadoEm)} · ⏱ <span class="tm${late?' late':''}" data-t="${f.chamadoEm}">${mins(f.chamadoEm)}</span>`:tb=='a'?' · chegou '+hhmm(f.chegouEm):'';
-  return`<div class="row${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e?`<span class="tag">${esc(e.gaiola)}${e.presente?' ✓':''}</span>`:E.length?'<span class="tag r">fora da escala</span>':''}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}${f.faltas?' · '+f.faltas+' falta(s)':''}</small>${tb!='a'?hvTag(e):''}</div><div class="ac">${b}</div></div>`};
+  const h=tb=='c'?` · chamado ${hhmm(f.chamadoEm)} · ${ic('clock')}<span class="tm${late?' late':''}" data-t="${f.chamadoEm}">${mins(f.chamadoEm)}</span>`:tb=='a'?' · chegou '+hhmm(f.chegouEm):'';
+  return`<div class="row${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e?`<span class="tag">${esc(e.gaiola)}${e.presente?' '+ic('ok'):''}</span>`:E.length?'<span class="tag r">fora da escala</span>':''}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}${f.faltas?' · '+f.faltas+' falta(s)':''}</small>${tb!='a'?hvTag(e):''}</div><div class="ac">${b}</div></div>`};
  function draw(){const m=$('#m');if(!m)return;
   const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escalados',E.filter(e=>e.presente).length+' de '+E.length+' presentes'],r:['Rotas',RT.length+' rota(s)'],v:['Alto valor',AV.filter(p=>p.dia==dv).length+' pacote(s) · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
   $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut().then(()=>location.replace('#/'))">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
@@ -246,23 +270,23 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb],O=W.filter(f=>off(f));
    m.innerHTML=`<div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b${k=='c'?' style="color:var(--g)"':''}>${v}</b><small>${n}</small></button>`).join('')}</div>
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
-   ${O.length?`<div class="ban">⚠ Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
+   ${O.length?`<div class="ban">${ic('warn')}Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
    ${tb=='w'&&W.length?'<div class="pad" style="padding-bottom:6px"><button class="btn w" onclick="proximo()">Chamar próximo</button></div>':''}
-   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="pad"><button class="btn k w" onclick="csvDia()">⬇ Baixar CSV do dia</button><button class="btn o" style="margin-top:10px" onclick="encerrar()">⏻ Encerrar dia</button></div>`}
-  else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn k sm" onclick="csvH('${h.id}')">⬇ CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia encerrado ainda.</p>'}
+   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="pad"><button class="btn o" onclick="encerrar()">${ic('power')}Encerrar dia</button><div class="sec-row"><button class="btn t" onclick="csvDia()">${ic('down')}Baixar CSV do dia</button></div></div>`}
+  else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn t" onclick="csvH('${h.id}')">${ic('down')}CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia encerrado ainda.</p>'}
    <div class="pad"><label>Privacidade (LGPD)</label><button class="btn o" onclick="limpaCad()">Apagar cadastros antigos</button><p class="sub" style="font-size:12px">Remove nome, telefone e foto de quem não usa a fila há muito tempo.</p></div>`}
   else if(vw=='r'){const gs=[...new Set(RT.map(r=>r.grupo||''))].sort((a,b)=>(a?0:1)-(b?0:1)||a.localeCompare(b));
    const eo=ex=>E.filter(e=>!ex.includes(e.id)).map(e=>`<option value="${e.id}">${esc(e.nome)} · ${esc(e.gaiola)}</option>`).join('');
-   const rw=r=>{const ids=r.motoristas||[],ch=ids.map(i=>{const e=E.find(z=>z.id==i);return e?`<span class="tag">${esc(e.nome.split(' ')[0])} ${esc(e.gaiola)} <a onclick="desatrib('${r.id}','${i}')" style="cursor:pointer">✕</a></span>`:''}).join('');
-    return`<div class="row"><div class="i"><b>${esc(r.codigo)}${ids.length>1?`<span class="tag">dividida ÷${ids.length}</span>`:''}</b><small>${ch||'sem motorista'}</small></div><div class="ac"><select onchange="atrib('${r.id}',this.value);this.value=''"><option value="">+ motorista</option>${eo(ids)}</select><button class="btn k sm" onclick="grupo('${r.id}')">Grupo</button><button class="btn x sm" onclick="delRota('${r.id}')">✕</button></div></div>`};
+   const rw=r=>{const ids=r.motoristas||[],ch=ids.map(i=>{const e=E.find(z=>z.id==i);return e?`<span class="tag">${esc(e.nome.split(' ')[0])} ${esc(e.gaiola)} <a onclick="desatrib('${r.id}','${i}')" style="cursor:pointer" aria-label="Remover">${ic('x')}</a></span>`:''}).join('');
+    return`<div class="row"><div class="i"><b>${esc(r.codigo)}${ids.length>1?`<span class="tag">dividida ÷${ids.length}</span>`:''}</b><small>${ch||'sem motorista'}</small></div><div class="ac"><select onchange="atrib('${r.id}',this.value);this.value=''"><option value="">+ motorista</option>${eo(ids)}</select><button class="btn k sm" onclick="grupo('${r.id}')">Grupo</button><button class="btn x sm" onclick="delRota('${r.id}')" aria-label="Remover">${ic('x')}</button></div></div>`};
    m.innerHTML=`<div class="pad"><label style="margin-top:0">Nova rota (manual)</label><div style="display:flex;gap:8px"><input id="nr" placeholder="Ex.: R-101" style="text-transform:uppercase"><button class="btn" onclick="novaRota()">Adicionar</button></div>
    <p class="sub" style="font-size:12px">Divisão: atribua mais de um motorista à mesma rota. Agrupamento: use "Grupo" para juntar rotas e atribua o grupo inteiro a um motorista. A coluna "rota" da planilha da escala também cria rotas (várias por motorista, separadas por vírgula).</p></div>
    ${gs.map(g=>`${g?`<div class="gh"><b>Grupo ${esc(g)}</b><select onchange="atribG('${g}',this.value);this.value=''"><option value="">Atribuir grupo a…</option>${eo([])}</select></div>`:gs.length>1?'<div class="gh"><b>Sem grupo</b></div>':''}${RT.filter(r=>(r.grupo||'')==g).map(rw).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhuma rota cadastrada.</p>'}`}
   else if(vw=='v')drawV();
   else{const q=norm(busca),l=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola).includes(q));
-   m.innerHTML=`<div class="pad"><label style="margin-top:0">Importar escala (.xlsx ou .csv com nome, placa, gaiola e rota)</label><label class="up">${IC.up}<span>Selecionar planilha (.xlsx ou .csv)</span><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></label>
+   m.innerHTML=`<div class="pad"><label style="margin-top:0">Importar escala (.xlsx ou .csv com nome, placa, gaiola e rota)</label><label class="up sec">${IC.up}<span>Selecionar planilha (.xlsx ou .csv)</span><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></label>
    <input id="q" placeholder="Buscar nome, placa ou CX" style="margin-top:12px" value="${esc(busca)}" oninput="busca(this.value)"></div>
-   ${l.map(e=>`<div class="row"><div class="av">${esc(ini(e.nome))}</div><div class="i"><b>${esc(e.nome)}<span class="tag">${esc(e.gaiola)}</span></b><small>${esc(e.placa)}${rts(e.id)?' · Rotas: '+esc(rts(e.id)):''}</small>${hvTag(e)}</div><div class="ac"><button class="btn ${e.presente?'l':'k'}" onclick="checkin('${e.id}',${!e.presente})">${e.presente?'✔ Presente':'Check-in'}</button></div></div>`).join('')}
+   ${l.map(e=>`<div class="row"><div class="av">${esc(ini(e.nome))}</div><div class="i"><b>${esc(e.nome)}<span class="tag">${esc(e.gaiola)}</span></b><small>${esc(e.placa)}${rts(e.id)?' · Rotas: '+esc(rts(e.id)):''}</small>${hvTag(e)}</div><div class="ac"><button class="btn ${e.presente?'l':'k'}" onclick="checkin('${e.id}',${!e.presente})">${e.presente?ic('ok')+'Presente':'Check-in'}</button></div></div>`).join('')}
    <div class="pad"><button class="btn o" onclick="limpaEsc()">Limpar escala</button></div>`;
    const qi=$('#q');if(busca&&qi){qi.focus();qi.setSelectionRange(99,99)}}}
  draw()}
