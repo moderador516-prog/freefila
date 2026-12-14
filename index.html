@@ -152,20 +152,27 @@ async function perfil(t,e){e&&e.preventDefault();t=String(t).replace(/\D/g,'');i
  localStorage.tel=t;form(t)}
 function form(t){foto='';const d=PF||{};
  app.innerHTML=topo(d.nome?'Olá, '+esc(d.nome.split(' ')[0]):'Primeiro acesso',d.nome?'Confirme o veículo de hoje':'Complete seu cadastro',d.nome?avt(d):'')+
- `<form class="pad" onsubmit="enviar(event,'${t}')">${d.nome?'':`<label>Nome completo</label><input id="n" required>`}
+ `<form class="pad" onsubmit="enviar(event,'${t}')">${d.nome?'':`<label>Nome completo</label><input id="n" required onchange="preenche()">`}
  <label>${d.nome?'Trocar foto (opcional)':'Foto do motorista (opcional)'}</label><label class="up">${IC.cam}<span id="fn">Tirar ou escolher foto</span><input type="file" accept="image/*" capture="user" onchange="pic(this)"></label><img id="pv" class="av" style="width:80px;height:80px;display:none;margin:12px 0 0">
- <label>Placa do veículo</label><input id="pl" required maxlength="8" placeholder="ABC1D23 ou ABC-1234" pattern="[A-Za-z]{3}-?[0-9][A-Za-z0-9][0-9]{2}" title="Mercosul (ABC1D23) ou padrão antigo (ABC-1234)" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" value="${esc(d.placa||'')}">
- <label>Tipo de veículo</label><select id="tp">${['Utilitário','Moto','Veículo próprio'].map(x=>`<option${x==d.tipo?' selected':''}>${x}</option>`).join('')}</select>
- <button class="btn w" style="margin-top:22px">Entrar na fila</button>${LGPD}</form><a class="lk" href="#" onclick="delete localStorage.tel;telefone();return false">${d.nome?'Não sou eu':'Trocar telefone'}</a>`}
+ <label>Placa do veículo</label><input id="pl" required maxlength="8" placeholder="ABC1D23 ou ABC-1234" pattern="[A-Za-z]{3}-?[0-9][A-Za-z0-9][0-9]{2}" title="Mercosul (ABC1D23) ou padrão antigo (ABC-1234)" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" value="${esc(d.tipo=='Veículo próprio'||(d.ultimo&&diaDe(d.ultimo)==hoje())?d.placa||'':'')}">
+ <label>Tipo de veículo</label><select id="tp" onchange="trocaTipo()">${['Utilitário','Moto','Veículo próprio'].map(x=>`<option value="${x}"${x==d.tipo?' selected':''}>${x=='Utilitário'?'Utilitário (Frota TDG)':x}</option>`).join('')}</select>
+ <button class="btn w" style="margin-top:22px">Entrar na fila</button>${LGPD}</form><a class="lk" href="#" onclick="delete localStorage.tel;telefone();return false">${d.nome?'Não sou eu':'Trocar telefone'}</a>`;preenche(t)}
+let telForm='';
+async function preenche(t){if(t)telForm=t;const d=PF||{},n=$('#n'),k=d.nome||(n&&n.value)||'';
+ try{const c=db.collection('escalaPub');let x=(await c.doc(telForm).get()).data();if((!x||x.dia!=hoje())&&key(k))x=(await c.doc(key(k)).get()).data();
+  const p=$('#pl');if(!x||x.dia!=hoje()||!p)return;if(n&&!n.value)n.value=x.nome;
+  if(x.placa&&!($('#tp').value=='Veículo próprio'&&d.placa))p.value=x.placa}catch(e){console.warn(e)}}
+function trocaTipo(){const d=PF||{};if($('#tp').value=='Veículo próprio'&&d.tipo=='Veículo próprio'&&d.placa)$('#pl').value=d.placa}
 function pic(i){const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,240/Math.min(im.width,im.height));
  c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('#pv').src=foto;$('#pv').style.display='grid';$('#fn').innerHTML='Foto selecionada '+ic('ok')};im.src=URL.createObjectURL(f)}
 async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
+ const bt=e.target.querySelector('button');if(bt.disabled)return;bt.disabled=true;
  try{Notification.requestPermission()}catch(x){}
  const nome=novo?$('#n').value.trim():d.nome,placa=$('#pl').value.trim().toUpperCase(),tipo=$('#tp').value,f=foto||d.foto||'';
  const r=db.collection('fila').doc(),m=db.collection('motoristas').doc(t),b=db.batch();
  const now=Date.now();b.set(r,{status:'espera',criado:now,entrou:now,nome1:nome.split(' ')[0],placa});b.set(db.collection('dados').doc(r.id),{nome,tel:t,placa,tipo,foto:f});
  novo?b.set(m,{nome,tel:t,foto:f,placa,tipo,ultimo:now}):b.update(m,foto?{placa,tipo,foto,ultimo:now}:{placa,tipo,ultimo:now});
- try{await b.commit()}catch(x){return alert('Não foi possível entrar na fila.')}
+ try{await b.commit()}catch(x){bt.disabled=false;return alert('Não foi possível entrar na fila.')}
  localStorage.meuId=r.id;localStorage.perfil=JSON.stringify({nome,placa,tipo,foto:f});avisos={};cliente()}
 function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
@@ -202,7 +209,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  app.classList.add('adm');app.innerHTML='<div class="top" id="hd"></div><div id="m" style="flex:1"></div><nav class="bn" id="nv"></nav>';
  if(conf)$('#nv').remove();
  const deny=()=>{if(!deny.d){deny.d=1;alert('Esta conta não tem permissão de administrador.');auth.signOut()}};
- const go=(c,k,fn)=>pSub.push((typeof c=='string'?db.collection(c):c).onSnapshot(s=>{ld[k]=1;fn(s);chk();limpaDia();draw()},e=>e.code=='permission-denied'&&deny()));
+ const go=(c,k,fn)=>pSub.push((typeof c=='string'?db.collection(c):c).onSnapshot(s=>{ld[k]=1;fn(s);chk();limpaDia();publica();draw()},e=>e.code=='permission-denied'&&deny()));
  if(!conf){go('fila','f',s=>F=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.criado-b.criado));
  go('dados','d',s=>{D={};s.forEach(d=>D[d.id]=d.data())});
  go('motoristas','m',s=>{M={};s.forEach(d=>M[d.id]=d.data())});
@@ -213,12 +220,15 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const tick=()=>document.querySelectorAll('.tm').forEach(x=>{x.textContent=mins(+x.dataset.t);x.classList.toggle('late',!x.classList.contains('st')&&Date.now()-x.dataset.t>=LIM*6e4)}),iv=setInterval(()=>{tick();limpaDia()},20000);pSub.push(()=>clearInterval(iv));
  const esc_=f=>D[f.id]&&(E.find(e=>norm(e.placa)==norm(D[f.id].placa))||E.find(e=>key(e.nome)==key(D[f.id].nome||''))),off=f=>E.length&&D[f.id]&&!esc_(f);
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
+ const pub={};
+ function publica(){if(conf||!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
+  [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
  function chk(){if(conf||!ld.f||!ld.d||!ld.e)return;
   F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}});
   const o=F.filter(f=>f.status=='espera'&&off(f)).map(f=>f.id);if(seen&&o.some(i=>!seen.has(i)))ring();seen=new Set(o)}
  window.V=v=>{vw=v;draw();$('#m').scrollTop=0};window.S=t=>{tb=t;draw();$('#m').scrollTop=0};
- window.chamar=id=>{const r=db.collection('fila').doc(id);db.runTransaction(async t=>{const d=await t.get(r);if(d.data().status!='espera')throw 'x';t.update(r,{status:'chamado',chamadoEm:Date.now()})}).catch(e=>e=='x'&&alert('Este motorista já foi chamado ou saiu da fila.'))};
- window.chegou=id=>up(id,{status:'chegou',chegouEm:Date.now()});window.fim=id=>up(id,{status:'finalizado',fimEm:Date.now()});window.rem=id=>confirm('Remover da fila?')&&up(id,{status:'saiu'});
+ window.chamar=id=>{const el=window.event&&window.event.target.closest('button');if(el)el.disabled=true;const r=db.collection('fila').doc(id);db.runTransaction(async t=>{const d=await t.get(r);if(d.data().status!='espera')throw 'x';t.update(r,{status:'chamado',chamadoEm:Date.now()})}).catch(e=>e=='x'&&alert('Este motorista já foi chamado ou saiu da fila.')).finally(()=>{if(el)el.disabled=false})};
+ window.chegou=id=>up(id,{status:'chegou',chegouEm:Date.now()});window.fim=id=>confirm('Finalizar o carregamento deste motorista?')&&up(id,{status:'finalizado',fimEm:Date.now()});window.rem=id=>confirm('Remover da fila?')&&up(id,{status:'saiu'});
  window.pular=id=>confirm('Pular este motorista e enviar para o fim da fila?')&&up(id,{criado:Date.now(),pulos:FV.increment(1)});
  window.faltou=id=>confirm('Não compareceu: devolver ao fim da fila?')&&up(id,{status:'espera',criado:Date.now(),chamadoEm:FV.delete(),faltas:FV.increment(1)});
  window.ausente=id=>confirm('Não compareceu: remover da fila?')&&up(id,{status:'ausente'});
@@ -288,7 +298,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.importar=async inp=>{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),ops=[];let n=0;
   const k=(r,re)=>{const x=Object.keys(r).find(y=>re.test(y.toLowerCase()));return x?String(r[x]).trim():''};
   rows.forEach(r=>{const nome=k(r,/nome|motorista/),placa=k(r,/placa/);let g=k(r,/gaiola|cx|doca/).toUpperCase();if(/^\d+$/.test(g))g='CX'+g;if(!nome&&!placa)return;
-   const ref=db.collection('escalados').doc(norm(placa)||db.collection('escalados').doc().id);ops.push([ref,{nome,placa:placa.toUpperCase(),gaiola:g,presente:false,dia:hoje()}]);n++;
+   const ref=db.collection('escalados').doc(norm(placa)||db.collection('escalados').doc().id);ops.push([ref,{nome,placa:placa.toUpperCase(),gaiola:g,presente:false,dia:hoje(),tel:String(k(r,/tel|fone|celular/)||'').replace(/\D/g,'')}]);n++;
    [...new Set([...k(r,/rota/).split(/[,;\/]+/),/^(CX|MX)\d+$/.test(g)?g:''].filter(x=>x.trim()).map(cod))].forEach(c=>ops.push(poeRota(c,ref.id)))});
   for(let i=0;i<ops.length;i+=450){const b=db.batch();ops.slice(i,i+450).forEach(o=>b.set(...o));await b.commit()}
   alert(n+' escalados importados.');inp.value=''};
