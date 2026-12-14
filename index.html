@@ -54,6 +54,15 @@ nav.bn{padding-bottom:env(safe-area-inset-bottom,0px);z-index:4}
 .btn.t{background:none;border:0;color:var(--m);font-weight:600;font-size:13px;padding:10px}
 .sec-row{display:flex;justify-content:center;gap:8px;margin-top:6px}
 .pad label.up.sec{background:none;border:1px dashed #D5D8DC;color:var(--m);font-weight:600;font-size:13px;padding:10px 12px}.up.sec svg{width:18px;height:18px}
+nav.bn{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px}
+#app:has(nav.bn) #m{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+@media(min-width:900px){#app:has(nav.bn){max-width:none;margin:0;padding-left:220px}
+nav.bn{left:0;top:0;transform:none;width:220px;flex-direction:column;gap:4px;border-top:0;border-right:1px solid var(--b);padding:20px 12px}
+nav.bn a{flex:none;display:flex;align-items:center;gap:12px;font-size:14px;padding:12px;border-radius:8px}nav.bn a.on{background:var(--gl)}nav.bn svg{margin:0}
+#app:has(nav.bn) #m{padding-bottom:0;width:100%;max-width:900px}}
+.pad label.up.sec{border:0}.btn.t.sm{padding:8px 6px}
+.menu{flex-basis:100%}.menu summary{cursor:pointer;color:var(--gd);font-weight:600;font-size:13px}.menu div{max-height:240px;overflow:auto}.menu label{display:flex;gap:10px;align-items:center;padding:9px 0}.menu input{width:18px;height:18px;accent-color:var(--g)}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}.add input:first-child{grid-column:1/-1}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -92,8 +101,12 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,b)=>a.chamadoEm-b.chamadoEm),g=[];
  for(let i=1;i<c.length;i++){const d=c[i].chamadoEm-c[i-1].chamadoEm;if(d<7200000)g.push(d)}
  return{espera:av(c.map(f=>f.chamadoEm-(f.entrou||f.criado))),carga:av(g)}}
-const hoje=()=>new Date().toLocaleDateString('sv-SE');const LIM=10,SIT={espera:'Aguardando',chamado:'Chamado',chegou:'Chegou',finalizado:'Finalizado',saiu:'Saiu',ausente:'Não compareceu'};
-const mins=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'agora':m+' min'};
+const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
+const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora'];
+const key=c=>norm(String(c).normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+const cod=c=>{c=String(c).trim();const m=c.toUpperCase().match(/^(CX|MX)\s*-?\s*0*(\d+)$/);return m?m[1]+m[2]:CIDADES.find(x=>key(x)==key(c))||c.toUpperCase()};
+const CONF=(window.EMAILS_ALTO_VALOR||[]).map(e=>e.toLowerCase());const LIM=10,SIT={espera:'Aguardando',chamado:'Chamado',chegou:'Chegou',finalizado:'Finalizado',saiu:'Saiu',ausente:'Não compareceu'};
+const mins=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'agora':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const delAll=async r=>{for(let i=0;i<r.length;i+=450){const b=db.batch();r.slice(i,i+450).forEach(x=>b.delete(x));await b.commit()}};
 function csv(dia,L){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',T=ms=>ms?new Date(ms).toLocaleString('pt-BR'):'',w=(a,b)=>a&&b?Math.round((b-a)/6e4):'';
  const x='\ufeff'+['Nome','Placa','Tipo','Gaiola','Entrou','Chamado','Chegou','Espera (min)','Carregamento (min)','Situação','Faltas'].join(';')+'\n'+L.map(r=>[r.nome,r.placa,r.tipo,r.gaiola,T(r.entrou),T(r.chamado),T(r.chegou),w(r.entrou,r.chamado),w(r.chegou,r.fim),SIT[r.status]||r.status,r.faltas||0].map(q).join(';')).join('\n');
@@ -150,7 +163,7 @@ async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
  localStorage.meuId=r.id;localStorage.perfil=JSON.stringify({nome,placa,tipo,foto:f});avisos={};cliente()}
 function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
-  const F=s.docs.map(d=>({id:d.id,...d.data()})),me=F.find(f=>f.id==id);if(avisos.c&&(!me||me.status!='chamado')){parar();avisos.c=0}if(me&&['espera','chamado'].includes(me.status))wake();
+  const F=s.docs.map(d=>({id:d.id,...d.data()})).filter(deHoje),me=F.find(f=>f.id==id);if(avisos.c&&(!me||me.status!='chamado')){parar();avisos.c=0}if(me&&['espera','chamado'].includes(me.status))wake();
   const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">${ic('back')}Início</a>`;
   if(!me||['saiu','finalizado','ausente'].includes(me.status)){wrap(`<div class="bell m">${IC.ok}</div><div class="lbl m">${me?(me.status=='ausente'?'CHAMADA NÃO ATENDIDA':'ATENDIMENTO CONCLUÍDO'):'VOCÊ SAIU DA FILA'}</div><br><button class="btn w" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button>`);return}
   if(me.status=='chamado'){if(!avisos.c){avisos.c=1;alerta('c')}
@@ -169,7 +182,7 @@ function telao(){let lt=0;try{lt=localStorage.tema=='l'}catch(e){}
  app.innerHTML=`<button id="th" onclick="tema()">${lt?ic('moon')+'Escuro':ic('sun')+'Claro'}</button><div class="tv" id="tv"></div>`;
  window.tema=()=>{const l=app.classList.toggle('lt');try{localStorage.tema=l?'l':'d'}catch(e){}$('#th').innerHTML=l?ic('moon')+'Escuro':ic('sun')+'Claro'};
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
-  const F=s.docs.map(d=>({id:d.id,...d.data()})),C=F.filter(f=>f.chamadoEm&&['chamado','chegou'].includes(f.status)).sort((a,b)=>b.chamadoEm-a.chamadoEm).slice(0,6),W=F.filter(f=>f.status=='espera').slice(0,3);
+  const F=s.docs.map(d=>({id:d.id,...d.data()})).filter(deHoje),C=F.filter(f=>f.chamadoEm&&['chamado','chegou'].includes(f.status)).sort((a,b)=>b.chamadoEm-a.chamadoEm).slice(0,6),W=F.filter(f=>f.status=='espera').slice(0,3);
   const li=(f,i)=>`<div class="tl${i===0?' big':''}"><b>${esc(f.nome1||'–')}</b><span>${esc(f.placa||'')}</span></div>`,tv=$('#tv');
   if(tv)tv.innerHTML=`<section><h2>Chamados</h2>${C.map(li).join('')||'<p>Nenhum chamado ainda</p>'}</section><section><h2>Próximos</h2>${W.map(li).join('').replace(/ big/g,'')||'<p>Fila vazia</p>'}</section>`}))}
 
@@ -178,21 +191,23 @@ function admin(){app.innerHTML='';unsubs.push(()=>{pSub.forEach(u=>u());pSub=[]}
 function login(){app.innerHTML=`<div class="top"><div><h1>Fila de Motoristas</h1><small>Acesso administrativo</small></div></div><form class="pad" onsubmit="entrar(event)">
  <label>E-mail</label><input id="e" type="email" required><label>Senha</label><div class="pw"><input id="s" type="password" required><button type="button" onclick="olho(this)">${IC.eye}</button></div><button class="btn w" style="margin-top:22px">Entrar</button><p id="er" style="color:#D9534F"></p></form><a class="lk" href="#/">${ic('back')}Início</a>`}
 function entrar(e){e.preventDefault();auth.signInWithEmailAndPassword($('#e').value,$('#s').value).catch(()=>$('#er').textContent='E-mail ou senha inválidos.')}
-function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=[],AV=[],dv=hoje(),rd='',vw='f',tb='w',busca='',ld={},seen=null,auto={};
+function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=[],AV=[],dv=hoje(),rd='',vw='f',tb='w',busca='',ld={},seen=null,auto={},Ea=[],Ra=[],abr='',limpando=false;
+ const conf=CONF.includes((u.email||'').toLowerCase());if(conf)vw='v';
  app.innerHTML='<div class="top" id="hd"></div><div id="m" style="flex:1"></div><nav class="bn" id="nv"></nav>';
+ if(conf)$('#nv').remove();
  const deny=()=>{if(!deny.d){deny.d=1;alert('Esta conta não tem permissão de administrador.');auth.signOut()}};
- const go=(c,k,fn)=>pSub.push((typeof c=='string'?db.collection(c):c).onSnapshot(s=>{ld[k]=1;fn(s);chk();draw()},e=>e.code=='permission-denied'&&deny()));
- go('fila','f',s=>F=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.criado-b.criado));
+ const go=(c,k,fn)=>pSub.push((typeof c=='string'?db.collection(c):c).onSnapshot(s=>{ld[k]=1;fn(s);chk();limpaDia();draw()},e=>e.code=='permission-denied'&&deny()));
+ if(!conf){go('fila','f',s=>F=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.criado-b.criado));
  go('dados','d',s=>{D={};s.forEach(d=>D[d.id]=d.data())});
  go('motoristas','m',s=>{M={};s.forEach(d=>M[d.id]=d.data())});
- go('escalados','e',s=>E=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(parseInt(a.gaiola.replace(/\D/g,''))||999)-(parseInt(b.gaiola.replace(/\D/g,''))||999)));
- go(db.collection('historico').orderBy('fechadoEm','desc').limit(30),'h',s=>H=s.docs.map(d=>({id:d.id,...d.data()})));
- go('rotas','r',s=>RT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true})));
+ go(db.collection('historico').orderBy('fechadoEm','desc').limit(30),'h',s=>H=s.docs.map(d=>({id:d.id,...d.data()})))}
+ go('escalados','e',s=>E=(Ea=s.docs.map(d=>({id:d.id,...d.data()}))).filter(e=>e.dia==hoje()).sort((a,b)=>(parseInt(a.gaiola.replace(/\D/g,''))||999)-(parseInt(b.gaiola.replace(/\D/g,''))||999)));
+ go('rotas','r',s=>RT=(Ra=s.docs.map(d=>({id:d.id,...d.data()}))).filter(r=>r.dia==hoje()).sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true})));
  go(db.collection('altoValor').orderBy('criado','desc').limit(1500),'v',s=>AV=s.docs.map(d=>({id:d.id,...d.data()})));
- const tick=()=>document.querySelectorAll('.tm').forEach(x=>{x.textContent=mins(+x.dataset.t);x.classList.toggle('late',Date.now()-x.dataset.t>=LIM*6e4)}),iv=setInterval(tick,20000);pSub.push(()=>clearInterval(iv));
+ const tick=()=>document.querySelectorAll('.tm').forEach(x=>{x.textContent=mins(+x.dataset.t);x.classList.toggle('late',!x.classList.contains('st')&&Date.now()-x.dataset.t>=LIM*6e4)}),iv=setInterval(()=>{tick();limpaDia()},20000);pSub.push(()=>clearInterval(iv));
  const esc_=f=>D[f.id]&&E.find(e=>norm(e.placa)==norm(D[f.id].placa)),off=f=>E.length&&D[f.id]&&!esc_(f);
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
- function chk(){if(!ld.f||!ld.d||!ld.e)return;
+ function chk(){if(conf||!ld.f||!ld.d||!ld.e)return;
   F.filter(f=>['espera','chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}});
   const o=F.filter(f=>f.status=='espera'&&off(f)).map(f=>f.id);if(seen&&o.some(i=>!seen.has(i)))ring();seen=new Set(o)}
  window.V=v=>{vw=v;draw()};window.S=t=>{tb=t;draw()};
@@ -202,14 +217,19 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.faltou=id=>confirm('Não compareceu: devolver ao fim da fila?')&&up(id,{status:'espera',criado:Date.now(),chamadoEm:FV.delete(),faltas:FV.increment(1)});
  window.ausente=id=>confirm('Não compareceu: remover da fila?')&&up(id,{status:'ausente'});
  window.proximo=()=>{const p=F.find(f=>f.status=='espera');p?chamar(p.id):alert('Fila vazia.')};
- const resumo=()=>{const st=stats(F),ch=F.filter(f=>f.chamadoEm&&f.status!='ausente').map(f=>f.chamadoEm);
-  return{dia:new Date().toLocaleDateString('sv-SE'),fechadoEm:Date.now(),total:F.length,carregaram:F.filter(f=>['chegou','finalizado'].includes(f.status)).length,ausentes:F.filter(f=>f.status=='ausente').length,faltas:F.reduce((n,f)=>n+(f.faltas||0),0),espera:st.espera,carga:st.carga,primeiro:ch.length?Math.min(...ch):0,ultimo:ch.length?Math.max(...ch):0,
+ const resumo=(F,dia,E)=>{const esc_=f=>D[f.id]&&E.find(e=>norm(e.placa)==norm(D[f.id].placa)),st=stats(F),ch=F.filter(f=>f.chamadoEm&&f.status!='ausente').map(f=>f.chamadoEm);
+  return{dia,fechadoEm:Date.now(),total:F.length,carregaram:F.filter(f=>['chegou','finalizado'].includes(f.status)).length,ausentes:F.filter(f=>f.status=='ausente').length,faltas:F.reduce((n,f)=>n+(f.faltas||0),0),espera:st.espera,carga:st.carga,primeiro:ch.length?Math.min(...ch):0,ultimo:ch.length?Math.max(...ch):0,
    linhas:F.map(f=>{const d=D[f.id]||{},e=esc_(f);return{nome:d.nome||f.nome1||'',placa:d.placa||f.placa||'',tipo:d.tipo||'',gaiola:e?e.gaiola:'',entrou:f.entrou||f.criado,chamado:f.chamadoEm||0,chegou:f.chegouEm||0,fim:f.fimEm||0,status:f.status,faltas:f.faltas||0}})}};
- window.csvDia=()=>{const r=resumo();r.linhas.length?csv(r.dia,r.linhas):alert('Nada para exportar.')};
+ window.csvDia=()=>{const r=resumo(F.filter(deHoje),hoje(),E);r.linhas.length?csv(r.dia,r.linhas):alert('Nada para exportar.')};
  window.csvH=id=>{const h=H.find(x=>x.id==id);h&&csv(h.dia,h.linhas||[])};
- window.encerrar=async()=>{if(!confirm('Encerrar o dia? O resumo será salvo no histórico e a fila será apagada.'))return;
-  try{if(F.length)await db.collection('historico').add(resumo())}catch(x){return alert('Não foi possível salvar o histórico. A fila NÃO foi apagada.')}
-  await delAll(F.flatMap(f=>[db.collection('fila').doc(f.id),db.collection('dados').doc(f.id)]))};
+ async function limpaDia(){if(limpando||!(conf?ld.v:ld.f&&ld.d&&ld.e&&ld.r&&ld.v)||conf)return;
+  const h=hoje(),vf=F.filter(f=>!deHoje(f)),ve=Ea.filter(e=>e.dia!=h),vr=Ra.filter(r=>r.dia!=h),va=AV.filter(p=>p.dia<h&&p.mot===undefined);
+  if(!(vf.length||ve.length||vr.length||va.length))return;limpando=true;
+  try{for(const d of new Set(vf.map(f=>diaDe(f.entrou||f.criado)))){const ref=db.collection('historico').doc(d),x=resumo(vf.filter(f=>diaDe(f.entrou||f.criado)==d),d,Ea);
+     await db.runTransaction(async t=>{if(!(await t.get(ref)).exists)t.set(ref,x)})}
+   for(const p of va)await db.collection('altoValor').doc(p.id).update({mot:Ra.filter(r=>r.codigo==p.rota).flatMap(r=>r.motoristas||[]).map(i=>(Ea.find(e=>e.id==i)||{}).nome).filter(Boolean).join(' / ')});
+   await delAll([...vf.flatMap(f=>[db.collection('fila').doc(f.id),db.collection('dados').doc(f.id)]),...ve.map(e=>db.collection('escalados').doc(e.id)),...vr.map(r=>db.collection('rotas').doc(r.id))])}
+  catch(x){console.error(x)}limpando=false}
  window.checkin=(id,v)=>db.collection('escalados').doc(id).update({presente:v});
  window.limpaEsc=async()=>{if(!confirm('Apagar toda a escala?'))return;await delAll(E.map(e=>db.collection('escalados').doc(e.id)))};
  window.limpaCad=async()=>{const n=parseInt(prompt('Apagar cadastros (nome, telefone e foto) de motoristas que não entram na fila há mais de quantos dias?','90'));if(!n)return;
@@ -219,75 +239,85 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const rr=id=>db.collection('rotas').doc(id),rts=id=>RT.filter(r=>(r.motoristas||[]).includes(id)).map(r=>r.codigo).join(', ');
  const hvTag=e=>{if(!e)return'';const c=RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),d=hoje(),n=AV.filter(p=>p.dia==d&&c.includes(p.rota)).length;return n?`<div class="hv"><i></i>${n} pacote${n>1?'s':''} de alto valor</div>`:''};
  const nomes=c=>{const r=RT.find(x=>x.codigo==c);return r?(r.motoristas||[]).map(i=>(E.find(e=>e.id==i)||{}).nome).filter(Boolean).join(' / '):''};
- const mkRota=c=>{c=(c||'').trim().toUpperCase();if(c)rr(norm(c)).set({codigo:c},{merge:true});return c};
- window.novaRota=()=>{mkRota($('#nr').value);$('#nr').value=''};
- window.atrib=(id,e)=>e&&rr(id).update({motoristas:FV.arrayUnion(e)});window.desatrib=(id,e)=>rr(id).update({motoristas:FV.arrayRemove(e)});
- window.grupo=id=>{const g=prompt('Nome do grupo (vazio = sem grupo):',(RT.find(r=>r.id==id)||{}).grupo||'');if(g!==null)rr(id).update({grupo:g.toUpperCase().replace(/[^A-Z0-9 _-]/g,'').trim()})};
- window.atribG=(g,e)=>{if(!e)return;const b=db.batch();RT.filter(r=>(r.grupo||'')==g).forEach(r=>b.update(rr(r.id),{motoristas:FV.arrayUnion(e)}));b.commit()};
+ const nomesP=p=>p.dia==hoje()?nomes(p.rota):p.mot||'';
+ const lista=()=>[...RT.filter(r=>!CIDADES.includes(r.codigo)),...CIDADES.map(c=>RT.find(r=>r.codigo==c)||{id:key(c),codigo:c,fixa:1})];
+ const poeRota=(c,eid)=>[rr(key(c)),{codigo:c,dia:hoje(),...(eid?{motoristas:FV.arrayUnion(eid)}:{})},{merge:true}];
+ window.marca=(c,eid,el)=>{if(!el.checked)return rr(key(c)).update({motoristas:FV.arrayRemove(eid)});
+  const outros=nomes(c);if(outros&&!confirm(c+' já está selecionada para '+outros+'. Dividir a rota?')){el.checked=false;return}rr(key(c)).set(...poeRota(c,eid).slice(1))};
+ window.abre=(id,o)=>{if(o)abr=id;else if(abr==id)abr=''};
  window.delRota=id=>confirm('Excluir esta rota?')&&rr(id).delete();
+ window.syncRotas=async()=>{if(!window.ROTAS_URL)return alert('Configure ROTAS_URL em config.js com o endereço do script.');
+  try{const r=await fetch(window.ROTAS_URL);if(!r.ok)throw 0;const t=await r.text();let L=[...t.toUpperCase().matchAll(/\b(CX|MX)\s*-?\s*(\d+)\b/g)].map(m=>cod(m[0]));
+   if(!L.length){const j=JSON.parse(t);['CX','MX'].forEach(p=>{for(let i=1;i<=+(j[p]??j[p.toLowerCase()]??0);i++)L.push(p+i)})}
+   L=[...new Set(L)];if(!L.length)return alert('O script não retornou rotas CX ou MX.');const b=db.batch();L.forEach(c=>b.set(...poeRota(c)));await b.commit();alert(L.length+' rotas do dia carregadas.')}
+  catch(x){alert('Não foi possível buscar as rotas no Drive.')}};
  const linhasAV=()=>AV.filter(p=>p.dia==dv).sort((a,b)=>(a.rota||'~').localeCompare(b.rota||'~',undefined,{numeric:true})||a.criado-b.criado),dBR=()=>dv.split('-').reverse().join('/');
- const rotaOpts=()=>{const c=RT.map(r=>r.codigo);[rd,...AV.map(p=>p.rota)].forEach(x=>x&&!c.includes(x)&&c.push(x));return'<option value="">— sem rota —</option>'+c.map(x=>`<option>${esc(x)}</option>`).join('')+'<option value="__n">＋ Nova rota…</option>'};
+ const rotaOpts=()=>{const c=lista().map(r=>r.codigo);[rd,...AV.map(p=>p.rota)].forEach(x=>x&&!c.includes(x)&&c.push(x));return'<option value="">— sem rota —</option>'+c.map(x=>`<option>${esc(x)}</option>`).join('')};
  window.dvSet=v=>{dv=v||hoje();drawV()};
- window.rdSet=el=>{rd=el.value=='__n'?mkRota(prompt('Código da nova rota:')):el.value;drawV(true)};
+ window.rdSet=el=>{rd=el.value;drawV()};
  window.bip=async el=>{const t=el.value.trim().toUpperCase().replace(/\s+/g,''),ms=$('#sm');el.value='';if(!t)return;
   if(AV.some(p=>p.dia==dv&&p.tbr==t)){ring();ms.style.color='#C0392B';ms.innerHTML=ic('warn')+esc(t)+' já foi bipado nesta data.';return}
-  db.collection('altoValor').doc(dv+'_'+norm(t)).set({tbr:t,rota:rd,dia:dv,criado:Date.now()});
+  db.collection('altoValor').doc(dv+'_'+norm(t)).set({tbr:t,rota:rd,dia:dv,criado:Date.now(),resp:localStorage.resp||''});
   navigator.vibrate&&navigator.vibrate(60);beep(1400,.08);ms.style.color='';ms.innerHTML=ic('ok')+esc(t)+(rd?' → '+esc(rd):'')};
- window.pkRota=(id,el)=>{let v=el.value;if(v=='__n'){v=mkRota(prompt('Código da nova rota:'));if(!v){drawV(true);return}}db.collection('altoValor').doc(id).update({rota:v})};
+ window.pkRota=(id,el)=>db.collection('altoValor').doc(id).update({rota:el.value});
+ window.respSet=v=>localStorage.resp=v.trim();const resps=L=>[...new Set(L.map(p=>p.resp).filter(Boolean))].join(', ');
  window.pkDel=id=>confirm('Remover este pacote da lista?')&&db.collection('altoValor').doc(id).delete();
  window.limpaAV=()=>{const L=linhasAV();L.length&&confirm('Apagar os '+L.length+' pacotes de '+dBR()+'?')&&delAll(L.map(p=>db.collection('altoValor').doc(p.id)))};
  window.imprimir=()=>{const L=linhasAV();if(!L.length)return alert('Nenhum pacote nesta data.');let z=$('#pr');if(!z){z=document.createElement('div');z.id='pr';document.body.appendChild(z)}
-  z.innerHTML=`<table><thead><tr><th colspan="4" style="font-size:16px">PACOTES DE ALTO VALOR — Data: ${dBR()}</th></tr><tr><th>TBR</th><th>Rota</th><th>Motorista</th><th>Assinatura</th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.tbr)}</td><td>${esc(p.rota||'')}</td><td>${esc(nomes(p.rota))}</td><td class="as"></td></tr>`).join('')}</tbody></table>`;window.print()};
+  z.innerHTML=`<table><thead><tr><th colspan="4" style="font-size:16px">PACOTES DE ALTO VALOR — Data: ${dBR()}${resps(L)?' — Responsável: '+esc(resps(L)):''}</th></tr><tr><th>TBR</th><th>Rota</th><th>Motorista</th><th>Assinatura</th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.tbr)}</td><td>${esc(p.rota||'')}</td><td>${esc(nomesP(p))}</td><td class="as"></td></tr>`).join('')}</tbody></table>`;window.print()};
  window.xlsxAV=()=>{const L=linhasAV();if(!L.length)return alert('Nenhum pacote nesta data.');
-  const ws=XLSX.utils.aoa_to_sheet([['PACOTES DE ALTO VALOR'],['Data:',dBR()],[],['TBR','Rota','Motorista','Assinatura'],...L.map(p=>[p.tbr,p.rota||'',nomes(p.rota),''])]);
+  const ws=XLSX.utils.aoa_to_sheet([['PACOTES DE ALTO VALOR'],['Data:',dBR(),'Responsável:',resps(L)],[],['TBR','Rota','Motorista','Assinatura'],...L.map(p=>[p.tbr,p.rota||'',nomesP(p),''])]);
   ws['!cols']=[{wch:26},{wch:12},{wch:32},{wch:32}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];ws['!rows']=[{},{},{},{},...L.map(()=>({hpt:30}))];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Alto valor');XLSX.writeFile(wb,'alto-valor-'+dv+'.xlsx')};
- function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad"><label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
+ function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad"><label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
    <label>Bipar pacote (TBR)</label><input id="sc" autocomplete="off" autocapitalize="characters" placeholder="Bipe ou digite o TBR e Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0"></div>
-   <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button></div><button class="btn o" style="margin-top:10px" onclick="limpaAV()">${ic('trash')}Limpar esta data</button></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
+   <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button>${conf?'':'<button class="btn t" style="font-weight:400;opacity:.8" onclick="limpaAV()">Limpar esta data</button>'}</div></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
   const s=$('#rd'),o=rotaOpts();if(s.dataset.o!=o){s.dataset.o=o;s.innerHTML=o}s.value=rd;if($('#dv').value!=dv)$('#dv').value=dv;
   const G=[];linhasAV().forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
-  $('#vl').innerHTML=G.map(g=>`<div class="gh"><b>${g.r?'Rota '+esc(g.r):'Sem rota'}</b><small>${esc(nomes(g.r))||'sem motorista'} · ${g.p.length} pacote(s)</small></div>${g.p.map(p=>`<div class="row"><div class="i"><b style="font-family:monospace">${esc(p.tbr)}</b></div><div class="ac"><select data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')" aria-label="Remover">${ic('x')}</button></div></div>`).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhum pacote bipado nesta data.</p>';
+  $('#vl').innerHTML=G.map(g=>`<div class="gh"><b>${g.r?'Rota '+esc(g.r):'Sem rota'}</b><small>${esc(nomesP(g.p[0]))||'sem motorista'} · ${g.p.length} pacote(s)</small></div>${g.p.map(p=>`<div class="row"><div class="i"><b style="font-family:monospace">${esc(p.tbr)}</b></div><div class="ac"><select data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')" aria-label="Remover">${ic('x')}</button></div></div>`).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhum pacote bipado nesta data.</p>';
   $('#vl').querySelectorAll('select[data-v]').forEach(x=>x.value=x.dataset.v)}
  window.importar=async inp=>{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),ops=[];let n=0;
   const k=(r,re)=>{const x=Object.keys(r).find(y=>re.test(y.toLowerCase()));return x?String(r[x]).trim():''};
   rows.forEach(r=>{const nome=k(r,/nome|motorista/),placa=k(r,/placa/);let g=k(r,/gaiola|cx|doca/).toUpperCase();if(/^\d+$/.test(g))g='CX'+g;if(!nome&&!placa)return;
-   const ref=db.collection('escalados').doc(norm(placa)||db.collection('escalados').doc().id);ops.push([ref,{nome,placa:placa.toUpperCase(),gaiola:g,presente:false}]);n++;
-   k(r,/rota/).split(/[,;\/]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).forEach(c=>ops.push([rr(norm(c)),{codigo:c,motoristas:FV.arrayUnion(ref.id)},{merge:true}]))});
+   const ref=db.collection('escalados').doc(norm(placa)||db.collection('escalados').doc().id);ops.push([ref,{nome,placa:placa.toUpperCase(),gaiola:g,presente:false,dia:hoje()}]);n++;
+   [...new Set([...k(r,/rota/).split(/[,;\/]+/),/^(CX|MX)\d+$/.test(g)?g:''].filter(x=>x.trim()).map(cod))].forEach(c=>ops.push(poeRota(c,ref.id)))});
   for(let i=0;i<ops.length;i+=450){const b=db.batch();ops.slice(i,i+450).forEach(o=>b.set(...o));await b.commit()}
   alert(n+' escalados importados.');inp.value=''};
+ const conhecidos=()=>{const m=new Map();[...H].reverse().forEach(h=>(h.linhas||[]).forEach(l=>l.nome&&m.set(l.nome,l.placa)));Object.values(M).forEach(x=>m.set(x.nome,x.placa));return m};
+ window.sugPlaca=v=>{const p=conhecidos().get(v);if(p)$('#ep').value=p};
+ window.addEsc=async ev=>{ev.preventDefault();const nome=$('#en').value.trim(),placa=$('#ep').value.trim().toUpperCase();let g=$('#eg').value.trim();if(/^\d+$/.test(g))g='CX'+g;g=g?cod(g):'';
+  if(!nome||!placa)return;const ref=db.collection('escalados').doc(),b=db.batch();b.set(ref,{nome,placa,gaiola:g,presente:false,dia:hoje()});if(/^(CX|MX)\d+$/.test(g))b.set(...poeRota(g,ref.id));
+  ev.target.reset();await b.commit()};
+ window.edPlaca=id=>{const v=prompt('Placa de hoje:',(E.find(e=>e.id==id)||{}).placa||'');if(v&&v.trim())db.collection('escalados').doc(id).update({placa:v.trim().toUpperCase()})};
+ window.delEsc=id=>confirm('Remover da escala?')&&db.collection('escalados').doc(id).delete();
  const row=f=>{const d=D[f.id]||{},e=esc_(f),late=tb=='c'&&Date.now()-f.chamadoEm>=LIM*6e4,id=f.id;
-  const wa=d.tel?`<a class="btn l sm" target="_blank" rel="noopener" href="https://wa.me/${d.tel.length<=11?'55':''}${d.tel}?text=${encodeURIComponent('Sua vez, dirija-se ao pátio')}">${ic('chat')}WhatsApp</a>`:'';
-  const b=tb=='w'?`${wa}<button class="btn k sm" onclick="pular('${id}')">Pular</button><button class="btn" onclick="chamar('${id}')">Chamar</button><button class="btn x" onclick="rem('${id}')" aria-label="Remover">${ic('x')}</button>`
-   :tb=='c'?`${wa}<button class="btn" onclick="chegou('${id}')">Chegou</button><button class="btn k sm" onclick="faltou('${id}')">${ic('undo')}Não compareceu</button><button class="btn x sm" onclick="ausente('${id}')">Remover</button>`
-   :`<button class="btn" onclick="fim('${id}')">Finalizar</button>`;
-  const h=tb=='c'?` · chamado ${hhmm(f.chamadoEm)} · ${ic('clock')}<span class="tm${late?' late':''}" data-t="${f.chamadoEm}">${mins(f.chamadoEm)}</span>`:tb=='a'?' · chegou '+hhmm(f.chegouEm):'';
+  const wa=d.tel?`<a class="btn t sm" target="_blank" rel="noopener" href="https://wa.me/${d.tel.length<=11?'55':''}${d.tel}?text=${encodeURIComponent('Sua vez, dirija-se ao pátio')}">${ic('chat')}WhatsApp</a>`:'';
+  const tx=(fn,l)=>`<button class="btn t sm" onclick="${fn}('${id}')">${l}</button>`,pr=(fn,l)=>`<button class="btn" style="padding:12px 28px;font-size:16px" onclick="${fn}('${id}')">${l}</button>`;
+  const b=tb=='w'?`${wa}${tx('pular','Pular')}${tx('rem','Remover')}${pr('chamar','Chamar')}`:tb=='c'?`${wa}${tx('faltou','Não compareceu')}${tx('ausente','Remover')}${pr('chegou','Chegou')}`:`${wa}${pr('fim','Finalizar')}`;
+  const h=tb=='c'?` · chamado ${hhmm(f.chamadoEm)} · ${ic('clock')}<span class="tm${late?' late':''}" data-t="${f.chamadoEm}">${mins(f.chamadoEm)}</span>`:tb=='a'?` · chegou ${hhmm(f.chegouEm)} · ${ic('clock')}no pátio: <b class="tm st" style="display:inline;font-size:inherit" data-t="${f.chegouEm}">${mins(f.chegouEm)}</b>`:'';
   return`<div class="row${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e?`<span class="tag">${esc(e.gaiola)}${e.presente?' '+ic('ok'):''}</span>`:E.length?'<span class="tag r">fora da escala</span>':''}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}${f.faltas?' · '+f.faltas+' falta(s)':''}</small>${tb!='a'?hvTag(e):''}</div><div class="ac">${b}</div></div>`};
  function draw(){const m=$('#m');if(!m)return;
-  const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escalados',E.filter(e=>e.presente).length+' de '+E.length+' presentes'],r:['Rotas',RT.length+' rota(s)'],v:['Alto valor',AV.filter(p=>p.dia==dv).length+' pacote(s) · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
+  const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escalados',E.filter(e=>e.presente).length+' de '+E.length+' presentes'],r:['Rotas',lista().length+' rota(s)'],v:['Alto valor',AV.filter(p=>p.dia==dv).length+' pacote(s) · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
   $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut().then(()=>location.replace('#/'))">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
-  $('#nv').innerHTML=['f','e','r','v','h'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.rota,IC.box,IC.hist][i]}${['Fila','Escalados','Rotas','Alto valor','Histórico'][i]}</a>`).join('');
+  if(!conf)$('#nv').innerHTML=['f','e','r','v','h'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.rota,IC.box,IC.hist][i]}${['Fila','Escalados','Rotas','Alto valor','Histórico'][i]}</a>`).join('');
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb],O=W.filter(f=>off(f));
    m.innerHTML=`<div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b${k=='c'?' style="color:var(--g)"':''}>${v}</b><small>${n}</small></button>`).join('')}</div>
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
    ${O.length?`<div class="ban">${ic('warn')}Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
    ${tb=='w'&&W.length?'<div class="pad" style="padding-bottom:6px"><button class="btn w" onclick="proximo()">Chamar próximo</button></div>':''}
-   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="pad"><button class="btn o" onclick="encerrar()">${ic('power')}Encerrar dia</button><div class="sec-row"><button class="btn t" onclick="csvDia()">${ic('down')}Baixar CSV do dia</button></div></div>`}
-  else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn t" onclick="csvH('${h.id}')">${ic('down')}CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia encerrado ainda.</p>'}
+   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="sec-row"><button class="btn t" onclick="csvDia()">${ic('down')}Baixar CSV do dia</button></div>`}
+  else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn t" onclick="csvH('${h.id}')">${ic('down')}CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia salvo ainda.</p>'}
    <div class="pad"><label>Privacidade (LGPD)</label><button class="btn o" onclick="limpaCad()">Apagar cadastros antigos</button><p class="sub" style="font-size:12px">Remove nome, telefone e foto de quem não usa a fila há muito tempo.</p></div>`}
-  else if(vw=='r'){const gs=[...new Set(RT.map(r=>r.grupo||''))].sort((a,b)=>(a?0:1)-(b?0:1)||a.localeCompare(b));
-   const eo=ex=>E.filter(e=>!ex.includes(e.id)).map(e=>`<option value="${e.id}">${esc(e.nome)} · ${esc(e.gaiola)}</option>`).join('');
-   const rw=r=>{const ids=r.motoristas||[],ch=ids.map(i=>{const e=E.find(z=>z.id==i);return e?`<span class="tag">${esc(e.nome.split(' ')[0])} ${esc(e.gaiola)} <a onclick="desatrib('${r.id}','${i}')" style="cursor:pointer" aria-label="Remover">${ic('x')}</a></span>`:''}).join('');
-    return`<div class="row"><div class="i"><b>${esc(r.codigo)}${ids.length>1?`<span class="tag">dividida ÷${ids.length}</span>`:''}</b><small>${ch||'sem motorista'}</small></div><div class="ac"><select onchange="atrib('${r.id}',this.value);this.value=''"><option value="">+ motorista</option>${eo(ids)}</select><button class="btn k sm" onclick="grupo('${r.id}')">Grupo</button><button class="btn x sm" onclick="delRota('${r.id}')" aria-label="Remover">${ic('x')}</button></div></div>`};
-   m.innerHTML=`<div class="pad"><label style="margin-top:0">Nova rota (manual)</label><div style="display:flex;gap:8px"><input id="nr" placeholder="Ex.: R-101" style="text-transform:uppercase"><button class="btn" onclick="novaRota()">Adicionar</button></div>
-   <p class="sub" style="font-size:12px">Divisão: atribua mais de um motorista à mesma rota. Agrupamento: use "Grupo" para juntar rotas e atribua o grupo inteiro a um motorista. A coluna "rota" da planilha da escala também cria rotas (várias por motorista, separadas por vírgula).</p></div>
-   ${gs.map(g=>`${g?`<div class="gh"><b>Grupo ${esc(g)}</b><select onchange="atribG('${g}',this.value);this.value=''"><option value="">Atribuir grupo a…</option>${eo([])}</select></div>`:gs.length>1?'<div class="gh"><b>Sem grupo</b></div>':''}${RT.filter(r=>(r.grupo||'')==g).map(rw).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhuma rota cadastrada.</p>'}`}
+  else if(vw=='r'){const linha=r=>{const ids=(r.motoristas||[]).filter(i=>E.some(e=>e.id==i));
+    return`<div class="row"><div class="i"><b>${esc(r.codigo)}${ids.length>1?`<span class="tag">dividida ÷${ids.length}</span>`:''}</b><small>${esc(nomes(r.codigo))||'sem motorista'}</small></div>${r.fixa||CIDADES.includes(r.codigo)?'':`<button class="btn x sm" onclick="delRota('${r.id}')" aria-label="Excluir rota">${ic('x')}</button>`}
+    <details class="menu"${abr==r.id?' open':''} ontoggle="abre('${r.id}',this.open)"><summary>Selecionar motoristas</summary><div>${E.map(e=>`<label><input type="checkbox"${ids.includes(e.id)?' checked':''} onchange="marca('${esc(r.codigo)}','${e.id}',this)">${esc(e.nome)} · ${esc(e.placa)}</label>`).join('')||'<p class="sub">Adicione motoristas em Escalados.</p>'}</div></details></div>`};
+   m.innerHTML=`<div class="sec-row"><button class="btn t" style="color:var(--gd);text-decoration:underline" onclick="syncRotas()">Buscar rotas do dia no Drive</button></div>${lista().map(linha).join('')}`}
   else if(vw=='v')drawV();
-  else{const q=norm(busca),l=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola).includes(q));
-   m.innerHTML=`<div class="pad"><label style="margin-top:0">Importar escala (.xlsx ou .csv com nome, placa, gaiola e rota)</label><label class="up sec">${IC.up}<span>Selecionar planilha (.xlsx ou .csv)</span><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></label>
-   <input id="q" placeholder="Buscar nome, placa ou CX" style="margin-top:12px" value="${esc(busca)}" oninput="busca(this.value)"></div>
-   ${l.map(e=>`<div class="row"><div class="av">${esc(ini(e.nome))}</div><div class="i"><b>${esc(e.nome)}<span class="tag">${esc(e.gaiola)}</span></b><small>${esc(e.placa)}${rts(e.id)?' · Rotas: '+esc(rts(e.id)):''}</small>${hvTag(e)}</div><div class="ac"><button class="btn ${e.presente?'l':'k'}" onclick="checkin('${e.id}',${!e.presente})">${e.presente?ic('ok')+'Presente':'Check-in'}</button></div></div>`).join('')}
-   <div class="pad"><button class="btn o" onclick="limpaEsc()">Limpar escala</button></div>`;
-   const qi=$('#q');if(busca&&qi){qi.focus();qi.setSelectionRange(99,99)}}}
+  else{if(!$('#en'))m.innerHTML=`<div class="pad"><form class="add" onsubmit="addEsc(event)"><input id="en" list="nomes" placeholder="Nome do motorista" autocomplete="off" required oninput="sugPlaca(this.value)"><input id="ep" placeholder="Placa de hoje" maxlength="8" required oninput="mPl(this)"><input id="eg" placeholder="CX / MX (opcional)"><button class="btn" style="grid-column:1/-1">Adicionar motorista</button></form><datalist id="nomes"></datalist>
+   <label class="up sec" style="justify-content:center;margin-top:8px">${IC.up}<span style="flex:none">Selecionar planilha</span><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></label>
+   <input id="q" placeholder="Buscar nome, placa ou CX" value="${esc(busca)}" oninput="busca(this.value)"></div><div id="el"></div>`;
+   $('#nomes').innerHTML=[...conhecidos().keys()].map(n=>`<option value="${esc(n)}">`).join('');
+   const q=norm(busca),l=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola).includes(q));
+   $('#el').innerHTML=l.map(e=>`<div class="row"><div class="av">${esc(ini(e.nome))}</div><div class="i"><b>${esc(e.nome)}${e.gaiola?`<span class="tag">${esc(e.gaiola)}</span>`:''}</b><small>${esc(e.placa)}${rts(e.id)?' · Rotas: '+esc(rts(e.id)):''}</small>${hvTag(e)}</div><div class="ac"><button class="btn t sm" onclick="edPlaca('${e.id}')">Placa</button><button class="btn t sm" onclick="delEsc('${e.id}')">Remover</button><button class="btn ${e.presente?'l':'k'}" onclick="checkin('${e.id}',${!e.presente})">${e.presente?ic('ok')+'Presente':'Check-in'}</button></div></div>`).join('')}}
  draw()}
 </script></body></html>
