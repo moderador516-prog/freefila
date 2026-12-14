@@ -110,8 +110,7 @@ function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,
 const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
 const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora','STI','PGL'];
 const key=c=>norm(String(c).normalize('NFD').replace(/[\u0300-\u036f]/g,''));
-const cod=c=>{c=String(c).trim();if(/^\d+$/.test(c))c='CX'+c;const m=c.toUpperCase().match(/^(CX|MX)\s*-?\s*0*(\d+)$/);return m?m[1]+m[2]:CIDADES.find(x=>key(x)==key(c))||c.toUpperCase()};
-const CONF=(window.EMAILS_ALTO_VALOR||[]).map(e=>e.toLowerCase());const LIM=10,SIT={espera:'Aguardando',chamado:'Chamado',chegou:'Chegou',finalizado:'Finalizado',saiu:'Saiu',ausente:'Não compareceu'};
+const cod=c=>{c=String(c).trim();if(/^\d+$/.test(c))c='CX'+c;const m=c.toUpperCase().match(/^(CX|MX)\s*-?\s*0*(\d+)$/);return m?m[1]+m[2]:CIDADES.find(x=>key(x)==key(c))||c.toUpperCase()};const LIM=10,SIT={espera:'Aguardando',chamado:'Chamado',chegou:'Chegou',finalizado:'Finalizado',saiu:'Saiu',ausente:'Não compareceu'};
 const mins=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'agora':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const delAll=async r=>{for(let i=0;i<r.length;i+=450){const b=db.batch();r.slice(i,i+450).forEach(x=>b.delete(x));await b.commit()}};
 function csv(dia,L){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',T=ms=>ms?new Date(ms).toLocaleString('pt-BR'):'',w=(a,b)=>a&&b?Math.round((b-a)/6e4):'';
@@ -205,15 +204,15 @@ function login(){app.innerHTML=`<div class="top"><div><h1>Fila de Motoristas</h1
  <label>E-mail</label><input id="e" type="email" required><label>Senha</label><div class="pw"><input id="s" type="password" required><button type="button" onclick="olho(this)">${IC.eye}</button></div><button class="btn w" style="margin-top:22px">Entrar</button><p id="er" style="color:#D9534F"></p></form><a class="lk" href="#/">${ic('back')}Início</a>`}
 function entrar(e){e.preventDefault();auth.signInWithEmailAndPassword($('#e').value,$('#s').value).catch(()=>$('#er').textContent='E-mail ou senha inválidos.')}
 function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=[],AV=[],dv=hoje(),rd='',vw='f',tb='w',busca='',ld={},seen=null,auto={},Ea=[],Ra=[],abr='',limpando=false;
- const conf=CONF.includes((u.email||'').toLowerCase());if(conf)vw='v';
+ const av2=localStorage.av2||'';if(av2)vw='v';
  app.classList.add('adm');app.innerHTML='<div class="top" id="hd"></div><div id="m" style="flex:1"></div><nav class="bn" id="nv"></nav>';
- if(conf)$('#nv').remove();
+ if(av2)$('#nv').remove();
  const deny=()=>{if(!deny.d){deny.d=1;alert('Esta conta não tem permissão de administrador.');auth.signOut()}};
  const go=(c,k,fn)=>pSub.push((typeof c=='string'?db.collection(c):c).onSnapshot(s=>{ld[k]=1;fn(s);chk();limpaDia();publica();draw()},e=>e.code=='permission-denied'&&deny()));
- if(!conf){go('fila','f',s=>F=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.criado-b.criado));
+ go('fila','f',s=>F=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.criado-b.criado));
  go('dados','d',s=>{D={};s.forEach(d=>D[d.id]=d.data())});
  go('motoristas','m',s=>{M={};s.forEach(d=>M[d.id]=d.data())});
- go(db.collection('historico').orderBy('fechadoEm','desc').limit(30),'h',s=>H=s.docs.map(d=>({id:d.id,...d.data()})))}
+ go(db.collection('historico').orderBy('fechadoEm','desc').limit(30),'h',s=>H=s.docs.map(d=>({id:d.id,...d.data()})));
  go('escalados','e',s=>E=(Ea=s.docs.map(d=>({id:d.id,...d.data()}))).filter(e=>e.dia==hoje()).sort((a,b)=>(parseInt(a.gaiola.replace(/\D/g,''))||999)-(parseInt(b.gaiola.replace(/\D/g,''))||999)));
  go('rotas','r',s=>RT=(Ra=s.docs.map(d=>({id:d.id,...d.data()}))).filter(r=>r.dia==hoje()).sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true})));
  go(db.collection('altoValor').orderBy('criado','desc').limit(1500),'v',s=>AV=s.docs.map(d=>({id:d.id,...d.data()})));
@@ -221,9 +220,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const esc_=f=>D[f.id]&&(E.find(e=>norm(e.placa)==norm(D[f.id].placa))||E.find(e=>key(e.nome)==key(D[f.id].nome||''))),off=f=>E.length&&D[f.id]&&!esc_(f);
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
  const pub={};
- function publica(){if(conf||!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
+ function publica(){if(!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
   [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
- function chk(){if(conf||!ld.f||!ld.d||!ld.e)return;
+ function chk(){if(!ld.f||!ld.d||!ld.e)return;
   F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}});
   const o=F.filter(f=>f.status=='espera'&&off(f)).map(f=>f.id);if(seen&&o.some(i=>!seen.has(i)))ring();seen=new Set(o)}
  window.V=v=>{vw=v;draw();$('#m').scrollTop=0};window.S=t=>{tb=t;draw();$('#m').scrollTop=0};
@@ -238,7 +237,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    linhas:F.map(f=>{const d=D[f.id]||{},e=esc_(f);return{nome:d.nome||f.nome1||'',placa:d.placa||f.placa||'',tipo:d.tipo||'',gaiola:e?e.gaiola:'',entrou:f.entrou||f.criado,chamado:f.chamadoEm||0,chegou:f.chegouEm||0,fim:f.fimEm||0,status:f.status,faltas:f.faltas||0}})}};
  window.csvDia=()=>{const r=resumo(F.filter(deHoje),hoje(),E);r.linhas.length?csv(r.dia,r.linhas):alert('Nada para exportar.')};
  window.csvH=id=>{const h=H.find(x=>x.id==id);h&&csv(h.dia,h.linhas||[])};
- async function limpaDia(){if(limpando||!(conf?ld.v:ld.f&&ld.d&&ld.e&&ld.r&&ld.v)||conf)return;
+ async function limpaDia(){if(limpando||!(ld.f&&ld.d&&ld.e&&ld.r&&ld.v))return;
   const h=hoje(),vf=F.filter(f=>!deHoje(f)),ve=Ea.filter(e=>e.dia!=h),vr=Ra.filter(r=>r.dia!=h),va=AV.filter(p=>p.dia<h&&p.mot===undefined);
   if(!(vf.length||ve.length||vr.length||va.length))return;limpando=true;
   try{for(const d of new Set(vf.map(f=>diaDe(f.entrou||f.criado)))){const ref=db.collection('historico').doc(d),x=resumo(vf.filter(f=>diaDe(f.entrou||f.criado)==d),d,Ea);
@@ -262,6 +261,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const outros=nomes(c);if(outros&&!confirm(c+' já está selecionada para '+outros+'. Dividir a rota?')){el.checked=false;return}rr(key(c)).set(...poeRota(c,eid).slice(1))};
  window.abre=(id,o)=>{if(o)abr=id;else if(abr==id)abr=''};
  window.delRota=id=>confirm('Excluir esta rota?')&&rr(id).delete();
+ window.segundoOp=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form><b>Atribuir Alto valor</b><p class="sub">Este aparelho mostrará somente os pacotes de alto valor. Ao finalizar, será preciso entrar de novo como operador.</p><input placeholder="Nome de quem vai fazer" required style="margin:12px 0"><button class="btn w">Confirmar</button><button type="button" class="btn t" style="width:100%">Cancelar</button></form>`;
+  app.appendChild(d);d.querySelector('[type=button]').onclick=()=>d.remove();d.querySelector('form').onsubmit=ev=>{ev.preventDefault();const n=d.querySelector('input').value.trim();if(!n)return;localStorage.av2=localStorage.resp=n;location.reload()}};
+ window.fimAV=()=>confirm('Finalizar e sair?')&&auth.signOut().then(()=>{delete localStorage.av2;delete localStorage.resp;location.replace('#/')});
  window.novaRota=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form><b>Adicionar rota</b><input placeholder="Nome ou número da rota" required style="margin:12px 0"><button class="btn w">Confirmar</button><button type="button" class="btn t" style="width:100%">Cancelar</button></form>`;
   app.appendChild(d);const i=d.querySelector('input');i.focus();d.querySelector('[type=button]').onclick=()=>d.remove();
   d.querySelector('form').onsubmit=ev=>{ev.preventDefault();if(!i.value.trim())return;rr(key(cod(i.value))).set(...poeRota(cod(i.value)).slice(1));d.remove()}};
@@ -288,9 +290,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const ws=XLSX.utils.aoa_to_sheet([['PACOTES DE ALTO VALOR'],['Data:',dBR(),'Responsável:',resps(L)],[],['TBR','Rota','Motorista','Assinatura'],...L.map(p=>[p.tbr,p.rota||'',nomesP(p),''])]);
   ws['!cols']=[{wch:26},{wch:12},{wch:32},{wch:32}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];ws['!rows']=[{},{},{},{},...L.map(()=>({hpt:30}))];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Alto valor');XLSX.writeFile(wb,'alto-valor-'+dv+'.xlsx')};
- function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad"><label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
+ function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad">${av2?'':'<a onclick="segundoOp()" style="display:block;margin-bottom:14px;cursor:pointer;color:var(--gd);text-decoration:underline">Atribuir a um segundo operador</a>'}<label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
    <label>Bipar pacote (TBR)</label><input id="sc" autocomplete="off" autocapitalize="characters" placeholder="Bipe ou digite o TBR e Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0"></div>
-   <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button>${conf?'':'<button class="btn t" style="font-weight:400;opacity:.8" onclick="limpaAV()">Limpar esta data</button>'}</div></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
+   <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button>${av2?'':'<button class="btn t" style="font-weight:400;opacity:.8" onclick="limpaAV()">Limpar esta data</button>'}</div></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
   const s=$('#rd'),o=rotaOpts();if(s.dataset.o!=o){s.dataset.o=o;s.innerHTML=o}s.value=rd;if($('#dv').value!=dv)$('#dv').value=dv;
   const G=[];linhasAV().forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
   $('#vl').innerHTML=G.map(g=>`<div class="gh"><b>${g.r?'Rota '+esc(g.r):'Sem rota'}</b><small>${esc(nomesP(g.p[0]))||'sem motorista'} · ${g.p.length} pacote(s)</small></div>${g.p.map(p=>`<div class="row"><div class="i"><b style="font-family:monospace">${esc(p.tbr)}</b></div><div class="ac"><select data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')" aria-label="Remover">${ic('x')}</button></div></div>`).join('')}`).join('')||'<p class="mt" style="padding:30px">Nenhum pacote bipado nesta data.</p>';
@@ -319,8 +321,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   return`<div class="row${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e?`<span class="tag">${esc(tagE(e)||'escalado')}${e.presente?' '+ic('ok'):''}</span>`:E.length?'<span class="tag r">fora da escala</span>':''}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}${f.faltas?' · '+f.faltas+' falta(s)':''}</small>${tb!='a'?hvTag(e):''}</div><div class="ac">${b}</div></div>`};
  function draw(){const m=$('#m');if(!m)return;
   const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escalados',E.filter(e=>e.presente).length+' de '+E.length+' presentes'],r:['Rotas',lista().length+' rota(s)'],v:['Alto valor',AV.filter(p=>p.dia==dv).length+' pacote(s) · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
-  $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut().then(()=>location.replace('#/'))">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
-  if(!conf)$('#nv').innerHTML=['f','e','r','v','h'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.rota,IC.box,IC.hist][i]}${['Fila','Escalados','Rotas','Alto valor','Histórico'][i]}</a>`).join('');
+  if(av2)$('#hd').innerHTML=`<div><h1>Alto valor</h1><small>Operador: ${esc(av2)}</small></div><button class="btn" onclick="fimAV()">Finalizar</button>`;
+  else $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut().then(()=>location.replace('#/'))">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button>`;
+  if(!av2)$('#nv').innerHTML=['f','e','r','v','h'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.rota,IC.box,IC.hist][i]}${['Fila','Escalados','Rotas','Alto valor','Histórico'][i]}</a>`).join('');
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb],O=W.filter(f=>off(f));
    m.innerHTML=`<div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b${k=='c'?' style="color:var(--g)"':''}>${v}</b><small>${n}</small></button>`).join('')}</div>
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
