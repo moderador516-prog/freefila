@@ -83,6 +83,8 @@ summary.es-top{background:var(--gl)}.es-top .es-num{background:var(--g);color:#f
 .es-w{background:#FFF0DB;color:#B45309}.es-ch{background:#E0F0FF;color:#1D6FB8}.es-p{background:#E8E9FF;color:#3F45B5}.es-ok{background:var(--gl);color:var(--gd)}summary.es-top .es-ok{background:#fff}.es-a{background:#FBE3E1;color:#C0392B}
 .es-det{padding:10px 16px 14px 44px;border-bottom:1px solid var(--b);background:#FAFBFA}.es-act{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:8px}.es-act .btn{width:auto;margin:0}
 .es-det>small{color:var(--m);font-weight:600;font-size:12px}.es-chk{max-height:220px;overflow:auto;font-size:13px}.es-chk label{display:flex;gap:10px;align-items:center;margin:0;padding:8px 0}.es-chk input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--g)}
+.dock{position:sticky;bottom:0;z-index:3;background:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--b);box-shadow:0 -4px 12px #0001}.dock .btn{width:100%}
+.spin{width:14px;height:14px;border:2px solid var(--g);border-top-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -124,6 +126,10 @@ function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,
  return{espera:av(c.map(f=>f.chamadoEm-(f.entrou||f.criado))),carga:av(g)}}
 const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
 const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora','Itapetininga','STI','PGL'];
+const tk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+const acha=(E,d)=>{if(!d)return;const p=norm(d.placa||''),k=key(d.nome||''),t=tk(d.nome);
+ let r=p&&E.find(e=>norm(e.placa)==p)||k&&E.find(e=>key(e.nome)==k);if(r)return r;
+ const c=E.filter(e=>{const a=tk(e.nome);return a.length>1&&t.length>1&&(a.every(x=>t.includes(x))||t.every(x=>a.includes(x)))});return c.length==1?c[0]:undefined};
 const key=c=>norm(String(c).normalize('NFD').replace(/[\u0300-\u036f]/g,''));
 const cod=c=>{c=String(c).trim();if(/^\d+$/.test(c))c='CX'+c;const m=c.toUpperCase().match(/^(CX|MX)\s*-?\s*0*(\d+)$/);return m?m[1]+m[2]:CIDADES.find(x=>key(x)==key(c))||c.toUpperCase()};const LIM=10,SIT={espera:'Aguardando',chamado:'Chamado',chegou:'Chegou',finalizado:'Finalizado',saiu:'Saiu',ausente:'Não compareceu'};
 const mins=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'agora':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
@@ -236,13 +242,14 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  go('rotas','r',s=>RT=(Ra=s.docs.map(d=>({id:d.id,...d.data()}))).filter(r=>r.dia==hoje()).sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true})));
  go(db.collection('altoValor').orderBy('criado','desc').limit(1500),'v',s=>AV=s.docs.map(d=>({id:d.id,...d.data()})));
  const tick=()=>document.querySelectorAll('.tm').forEach(x=>{x.textContent=mins(+x.dataset.t);x.classList.toggle('late',!x.classList.contains('st')&&Date.now()-x.dataset.t>=LIM*6e4)}),iv=setInterval(()=>{tick();limpaDia()},20000);pSub.push(()=>clearInterval(iv));
- const esc_=f=>D[f.id]&&(E.find(e=>norm(e.placa)==norm(D[f.id].placa))||E.find(e=>key(e.nome)==key(D[f.id].nome||''))),off=f=>E.length&&D[f.id]&&!esc_(f);
+ const esc_=f=>D[f.id]&&acha(E,D[f.id]),off=f=>E.length&&D[f.id]&&!esc_(f);
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
  const pub={};
  function publica(){if(!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
   [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
  function chk(){if(!ld.f||!ld.d||!ld.e)return;
-  F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}});
+  F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}
+   const d=D[f.id];if(!e&&d&&d.nome&&!auto['n'+f.id]){auto['n'+f.id]=1;db.collection('escalados').doc('q'+f.id).set({nome:d.nome,placa:d.placa||'',gaiola:'',presente:true,presenteEm:f.entrou||f.criado,dia:hoje(),extra:true}).catch(()=>delete auto['n'+f.id])}});
   const o=F.filter(f=>f.status=='espera'&&off(f)).map(f=>f.id);if(seen&&o.some(i=>!seen.has(i)))ring();seen=new Set(o)}
  window.V=v=>{vw=v;draw();$('#m').scrollTop=0};window.S=t=>{tb=t;draw();$('#m').scrollTop=0};
  window.chamar=id=>{const el=window.event&&window.event.target.closest('button');if(el)el.disabled=true;const r=db.collection('fila').doc(id);db.runTransaction(async t=>{const d=await t.get(r);if(d.data().status!='espera')throw 'x';t.update(r,{status:'chamado',chamadoEm:Date.now()})}).catch(e=>e=='x'&&alert('Este motorista já foi chamado ou saiu da fila.')).finally(()=>{if(el)el.disabled=false})};
@@ -251,7 +258,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.faltou=id=>confirm('Não compareceu: devolver ao fim da fila?')&&up(id,{status:'espera',criado:Date.now(),chamadoEm:FV.delete(),faltas:FV.increment(1)});
  window.ausente=id=>confirm('Não compareceu: remover da fila?')&&up(id,{status:'ausente'});
  window.proximo=()=>{const p=F.find(f=>f.status=='espera');p?chamar(p.id):alert('Fila vazia.')};
- const resumo=(F,dia,E)=>{const esc_=f=>D[f.id]&&(E.find(e=>norm(e.placa)==norm(D[f.id].placa))||E.find(e=>key(e.nome)==key(D[f.id].nome||''))),st=stats(F),ch=F.filter(f=>f.chamadoEm&&f.status!='ausente').map(f=>f.chamadoEm);
+ const resumo=(F,dia,E)=>{const esc_=f=>D[f.id]&&acha(E,D[f.id]),st=stats(F),ch=F.filter(f=>f.chamadoEm&&f.status!='ausente').map(f=>f.chamadoEm);
   return{dia,fechadoEm:Date.now(),total:F.length,carregaram:F.filter(f=>['chegou','finalizado'].includes(f.status)).length,ausentes:F.filter(f=>f.status=='ausente').length,faltas:F.reduce((n,f)=>n+(f.faltas||0),0),espera:st.espera,carga:st.carga,primeiro:ch.length?Math.min(...ch):0,ultimo:ch.length?Math.max(...ch):0,
    linhas:F.map(f=>{const d=D[f.id]||{},e=esc_(f);return{nome:d.nome||f.nome1||'',placa:d.placa||f.placa||'',tipo:d.tipo||'',gaiola:e?e.gaiola:'',entrou:f.entrou||f.criado,chamado:f.chamadoEm||0,chegou:f.chegouEm||0,fim:f.fimEm||0,status:f.status,faltas:f.faltas||0}})}};
  window.csvDia=()=>{const r=resumo(F.filter(deHoje),hoje(),E);r.linhas.length?csv(r.dia,r.linhas):alert('Nada para exportar.')};
@@ -284,14 +291,16 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   app.appendChild(d);d.querySelector('[type=button]').onclick=()=>d.remove();d.querySelector('form').onsubmit=ev=>{ev.preventDefault();const n=d.querySelector('input').value.trim();if(!n)return;localStorage.av2=localStorage.resp=n;location.reload()}};
  window.fimAV=()=>confirm('Finalizar e sair?')&&auth.signOut().then(()=>{delete localStorage.av2;delete localStorage.resp;location.replace('#/')});
  window.novoMot=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form onsubmit="addEsc(event)"><b>Adicionar motorista</b><input id="en" list="nomes" placeholder="Nome do motorista" autocomplete="off" required oninput="sugPlaca(this.value)" style="margin:12px 0 8px"><datalist id="nomes">${[...conhecidos().keys()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><input id="ep" placeholder="Placa de hoje" maxlength="8" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;margin-bottom:8px" required><input id="eg" placeholder="Rota (opcional, só número = CX)" style="margin-bottom:12px"><button class="btn w">Confirmar</button><button type="button" class="btn t" style="width:100%" onclick="this.closest('.md').remove()">Cancelar</button></form>`;app.appendChild(d)};
+ window.digitar=()=>{const i=$('#sc'),m=i.inputMode=='none';i.inputMode=m?'text':'none';$('#dg').textContent=m?'ocultar teclado':'digitar manualmente';i.blur();i.focus()};
  window.novaRota=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form><b>Adicionar rota</b><input placeholder="Nome ou número da rota" required style="margin:12px 0"><button class="btn w">Confirmar</button><button type="button" class="btn t" style="width:100%">Cancelar</button></form>`;
   app.appendChild(d);const i=d.querySelector('input');i.focus();d.querySelector('[type=button]').onclick=()=>d.remove();
   d.querySelector('form').onsubmit=ev=>{ev.preventDefault();if(!i.value.trim())return;rr(key(cod(i.value))).set(...poeRota(cod(i.value)).slice(1));d.remove()}};
  window.syncRotas=async()=>{if(!window.ROTAS_URL)return alert('Configure ROTAS_URL em config.js com o endereço do script.');
+  const bt=window.event&&window.event.target.closest('button'),h0=bt&&bt.innerHTML;if(bt){if(bt.disabled)return;bt.disabled=true;bt.innerHTML='<span class="spin"></span>Carregando…'}
   try{const u=new URL(window.ROTAS_URL);u.searchParams.set('data',hoje());const j=await(await fetch(u,{cache:'no-store'})).json();if(j.erro)return alert(j.erro);
    const wb=XLSX.read(j.b64,{type:'base64'}),L=new Set();wb.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1}).forEach(l=>l.forEach(v=>[...String(v).toUpperCase().matchAll(/(?<![A-Z0-9])(CX|MX)\s*-?\s*0*([1-9]\d{0,2})(?![A-Z0-9])/g)].forEach(m=>L.add(m[1]+m[2])))));
    if(!L.size)return alert('Nenhuma rota CX ou MX encontrada em '+j.nome+'.');const b=db.batch();L.forEach(c=>b.set(...poeRota(c)));await b.commit();alert(L.size+' rotas carregadas de '+j.nome+'.')}
-  catch(x){alert('Não foi possível buscar as rotas no Drive.')}};
+  catch(x){alert('Não foi possível buscar as rotas no Drive.')}finally{if(bt){bt.disabled=false;bt.innerHTML=h0}}};
  const linhasAV=()=>AV.filter(p=>p.dia==dv).sort((a,b)=>(a.rota||'~').localeCompare(b.rota||'~',undefined,{numeric:true})||a.criado-b.criado),dBR=()=>dv.split('-').reverse().join('/');
  const rotaOpts=()=>{const c=lista().map(r=>r.codigo);[rd,...AV.map(p=>p.rota)].forEach(x=>x&&!c.includes(x)&&c.push(x));return'<option value="">— sem rota —</option>'+c.map(x=>`<option>${esc(x)}</option>`).join('')};
  window.dvSet=v=>{dv=v||hoje();drawV()};
@@ -312,7 +321,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   ws['!cols']=[{wch:26},{wch:12},{wch:32},{wch:32}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];ws['!rows']=[{},{},{},{},...L.map(()=>({hpt:30}))];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Alto valor');XLSX.writeFile(wb,'alto-valor-'+dv+'.xlsx')};
  function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad">${av2?'':'<a onclick="segundoOp()" style="display:block;margin-bottom:14px;cursor:pointer;color:var(--gd);text-decoration:underline">Atribuir a um segundo operador</a>'}<label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
-   <label>Bipar pacote (TBR)</label><input id="sc" autocomplete="off" autocapitalize="characters" placeholder="Bipe ou digite o TBR e Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0"></div>
+   <label>Bipar pacote (TBR) <a id="dg" onclick="digitar()" style="float:right;font-weight:400;text-decoration:underline;color:var(--gd);cursor:pointer">digitar manualmente</a></label><input id="sc" inputmode="none" autocomplete="off" autocapitalize="characters" placeholder="Bipe ou digite o TBR e Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0"></div>
    <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button>${av2?'':'<button class="btn t" style="font-weight:400;opacity:.8" onclick="limpaAV()">Limpar esta data</button>'}</div></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
   const s=$('#rd'),o=rotaOpts();if(s.dataset.o!=o){s.dataset.o=o;s.innerHTML=o}s.value=rd;if($('#dv').value!=dv)$('#dv').value=dv;
   const G=[];linhasAV().forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
@@ -349,8 +358,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    return`<div class="prog"><div><span>Progresso da fila</span><b>${p}%</b></div><div class="trk" role="progressbar" aria-label="Progresso da fila" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div><small>${k} de ${T_.length} finalizado(s)</small></div>`})()}
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
    ${O.length?`<div class="ban">${ic('warn')}Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
-   ${tb=='w'&&W.length?'<div class="pad" style="padding-bottom:6px"><button class="btn w" onclick="proximo()">Chamar próximo</button></div>':''}
-   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="sec-row"><button class="btn t" onclick="csvDia()">${ic('down')}Baixar CSV do dia</button></div>`}
+   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="sec-row"><button class="btn t" onclick="csvDia()">${ic('down')}Baixar CSV do dia</button></div>${tb=='w'&&W.length?'<div class="dock"><button class="btn" style="font-size:16px;padding:14px" onclick="proximo()">Chamar próximo</button></div>':''}`}
   else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn t" onclick="csvH('${h.id}')">${ic('down')}CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia salvo ainda.</p>'}
    <div class="pad"><label>Privacidade (LGPD)</label><button class="btn o" onclick="limpaCad()">Apagar cadastros antigos</button><p class="sub" style="font-size:12px">Remove nome, telefone e foto de quem não usa a fila há muito tempo.</p></div>`}
   else if(vw=='v')drawV();
@@ -362,10 +370,10 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    $('#sum').innerHTML=`Hoje (${hoje().split('-').reverse().join('/')}) <b>${n('CX')} CX</b> e <b>${n('MX')} MX</b>`;
    const menu=(k,t,op)=>`<details class="menu"${abr==k?' open':''} ontoggle="abre('${k}',this.open)"><summary>${t}</summary><div>${op}</div></details>`;
    const box=(c,eid,on,txt)=>`<label><input type="checkbox"${on?' checked':''} onchange="marca('${esc(c)}','${eid}',this)">${esc(txt)}</label>`;
-   const cheg=e=>{const f=naFila(e);return f?f.entrou||f.criado:e.presenteEm||0};
+   const cheg=e=>{const f=naFila(e);return f?(['chegou','finalizado'].includes(f.status)&&f.chegouEm?f.chegouEm:f.entrou||f.criado):e.presenteEm||0};
    const situ=e=>{const f=naFila(e),x=f&&f.status;return{espera:['Aguardando','es-w'],chamado:['Chamado','es-ch'],chegou:['No pátio','es-p'],finalizado:['Finalizado',''],ausente:['Ausente','es-a']}[x]||(e.presente?['Presente','es-ok']:['Pendente',''])};
    const mot=(e,i)=>{const R_=minhas(e),tags=R_.length?R_.map(r=>r.codigo):[tagE(e)].filter(Boolean),f=naFila(e),[st,cl]=situ(e),t=cheg(e),tipo=f&&D[f.id]?D[f.id].tipo:'';
-    return`<details${abr=='e'+e.id?' open':''} ontoggle="abre('e${e.id}',this.open)"><summary class="es-tr${i?'':' es-top'}"><span class="es-num">${i+1}</span><span class="es-n"><b>${esc(e.nome)}</b><small>${esc(e.placa)}</small>${hvTag(e).replace(/pacotes? de alto valor/,'alto valor')}</span><span class="es-c"><b>${tags.map(c=>/^(CX|MX)\d+$/.test(c)?esc(c):`<i class="es-cid">${esc(c)}</i>`).join('<br>')||'–'}</b><small>${esc(tipo||'')}</small></span><span class="es-c">${t?hhmm(t):'–'}</span><span class="es-st ${cl}">${st}</span></summary>
+    return`<details${abr=='e'+e.id?' open':''} ontoggle="abre('e${e.id}',this.open)"><summary class="es-tr${i?'':' es-top'}"><span class="es-num">${i+1}</span><span class="es-n"><b>${esc(e.nome)}</b><small>${esc(e.placa)}${e.extra?' · fora da escala':''}</small>${hvTag(e).replace(/pacotes? de alto valor/,'alto valor')}</span><span class="es-c"><b>${tags.map(c=>/^(CX|MX)\d+$/.test(c)?esc(c):`<i class="es-cid">${esc(c)}</i>`).join('<br>')||'–'}</b><small>${esc(tipo||'')}</small></span><span class="es-c">${t?hhmm(t):'–'}</span><span class="es-st ${cl}">${st}</span></summary>
     <div class="es-det"><div class="es-act">${e.presente||f?'':`<button class="btn k" onclick="checkin('${e.id}',true)">Check-in</button>`}<button class="btn t sm" onclick="delEsc('${e.id}')">Remover</button></div><small>Atribuir rotas</small><div class="es-chk">${L.map(r=>box(r.codigo,e.id,(r.motoristas||[]).includes(e.id),r.codigo+(nomes(r.codigo)?' — '+nomes(r.codigo):''))).join('')}</div></div></details>`};
    const livre=r=>`<div class="row"><div class="i"><b>${esc(r.codigo)}</b><small>sem motorista</small></div>${r.fixa||CIDADES.includes(r.codigo)?'':`<button class="btn x sm" onclick="delRota('${r.id}')" aria-label="Excluir rota">${ic('x')}</button>`}
     ${menu('r'+r.id,'Atribuir motoristas',E.map(e=>box(r.codigo,e.id,false,e.nome+' · '+e.placa)).join('')||'<p class="sub">Adicione um motorista.</p>')}</div>`;
