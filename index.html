@@ -99,6 +99,23 @@ summary.es-top{background:var(--gl)}.es-top .es-num{background:var(--g);color:#f
 .pm{display:flex;margin-top:10px;padding-top:8px;border-top:1px solid var(--b)}.pm>div{flex:1}.pm>div+div{border-left:1px solid var(--b);padding-left:14px}.pm small{display:block}.pm b{font-size:13px}
 .sh{font-size:15px;font-weight:700;margin:6px 20px 2px}
 .pf{padding:20px 22px}.pf i{width:60px;height:60px;margin-bottom:16px}.pf i svg{width:32px;height:32px}.pf b{font-size:26px}.hm{padding-top:calc(36px + env(safe-area-inset-top,0px))}.hm p{margin-bottom:18px}.lk{padding:20px 0 6px}
+
+#app.t{--tt:#12301F;--ts:#4B6354;--tc:#fff;--tl:#E3EAE5;--tq:#E8F5EC;background:#F4F7F5;color:var(--tt)}
+#app.t:not(.lt){--tt:#F2F6F4;--ts:#9FB0A6;--tc:#1C2530;--tl:#2A3541;--tq:#26323F;background:#131A22}
+.tv{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px 36px;padding:32px;flex:1;align-content:start}
+.tvh{grid-column:1/-1}.tvh h1{margin:0;font-size:clamp(32px,5vw,56px);font-weight:800;letter-spacing:-1.5px}
+.tvk{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ts);margin-bottom:14px}.tvk i{width:10px;height:10px;border-radius:50%;background:var(--g);margin-right:2px;flex:none}.tvl .tvk{justify-content:flex-start;gap:8px}.tvk em{font-style:normal;letter-spacing:0;text-transform:none;font-size:15px}
+.tvg{background:var(--g);color:#12301F;border-radius:26px;padding:clamp(22px,3.5vw,40px);display:flex;flex-direction:column;gap:6px}
+.tvp{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;background:#12301F;color:#fff;border-radius:99px;padding:9px 16px;font-size:15px;font-weight:700;margin-bottom:18px}.tvp svg{width:17px;height:17px}
+.tvn{font-size:clamp(34px,5.5vw,68px);font-weight:800;letter-spacing:-1.5px;line-height:1.05}.tvx{font-size:clamp(46px,9.5vw,124px);font-weight:800;letter-spacing:-3px;line-height:1.02;word-break:break-word}
+.tvd{display:flex;align-items:center;gap:10px;margin-top:22px;padding-top:20px;border-top:1px solid #12301F55;font-size:clamp(20px,2.6vw,30px);font-weight:700}.tvd svg{width:26px;height:26px;flex:none}
+.tvg.off{background:var(--tc);border:1px solid var(--tl);color:var(--ts)}.tvg.off .tvn{font-size:clamp(24px,3.5vw,40px)}
+.tvo{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.tvo div{background:var(--tc);border:1px solid var(--tl);border-radius:14px;padding:10px 16px}.tvo b{font-size:20px;margin-right:10px}.tvo span{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ts);font-weight:700}
+.tvi{display:flex;align-items:center;gap:16px;background:var(--tc);border:1px solid var(--tl);border-radius:18px;padding:16px 18px;margin-bottom:12px}.tvq{width:46px;height:46px;border-radius:12px;background:var(--tq);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.tvi b{display:block;font-size:clamp(22px,2.6vw,32px);font-weight:800;line-height:1.15}.tvi span:not(.tvq){font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(17px,2vw,24px);font-weight:700;letter-spacing:1px;color:var(--ts)}
+.tvf{display:flex;align-items:center;gap:8px;color:var(--ts);font-size:15px;margin:14px 2px 0}.tvf svg{width:18px;height:18px;flex:none}
+#app.t.lt{color:var(--tt)}.tv p.tvf{font-size:15px;color:var(--ts);margin:14px 2px 0}
+@media(max-width:900px){.tv{grid-template-columns:1fr;padding:20px}}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -232,14 +249,17 @@ function finalizar(id){if(!confirm('Finalizar o carregamento?'))return;db.collec
 function chegada(id){parar();db.collection('fila').doc(id).update({status:'chegou',chegouEm:Date.now()})}
 
 /* ---------- TELÃO ---------- */
-function telao(){let lt=0;try{lt=localStorage.tema=='l'}catch(e){}
+function telao(){let lt=0;try{lt=localStorage.tema!='d'}catch(e){}
  app.classList.toggle('lt',!!lt);wake();
  app.innerHTML=`<button id="th" onclick="tema()">${lt?ic('moon')+'Escuro':ic('sun')+'Claro'}</button><div class="tv" id="tv"></div>`;
  window.tema=()=>{const l=app.classList.toggle('lt');try{localStorage.tema=l?'l':'d'}catch(e){}$('#th').innerHTML=l?ic('moon')+'Escuro':ic('sun')+'Claro'};
  unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(s=>{
   const F=s.docs.map(d=>({id:d.id,...d.data()})).filter(deHoje),C=F.filter(f=>f.chamadoEm&&['chamado','chegou'].includes(f.status)).sort((a,b)=>b.chamadoEm-a.chamadoEm).slice(0,6),W=F.filter(f=>f.status=='espera').slice(0,3);
-  const li=(f,i)=>`<div class="tl${i===0?' big':''}"><b>${esc(f.nome1||'–')}</b><span>${esc(f.placa||'')}</span></div>`,tv=$('#tv');
-  if(tv)tv.innerHTML=`<section><h2>Chamados</h2>${C.map(li).join('')||'<p>Nenhum chamado ainda</p>'}</section><section><h2>Próximos</h2>${W.map(li).join('').replace(/ big/g,'')||'<p>Fila vazia</p>'}</section>`}))}
+  const W_=F.filter(f=>f.status=='espera'),cur=C.find(f=>f.status=='chamado')||C[0],outros=C.filter(f=>f.status=='chamado'&&f!==cur),tv=$('#tv');
+  const card=cur?`<div class="tvg"><span class="tvp">${ic('bell')}${cur.status=='chamado'?'Motorista chamado':'No pátio'}</span><div class="tvn">${esc(cur.nome1||'–')}</div><div class="tvx">${esc(cur.placa||'')}</div><div class="tvd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${cur.status=='chamado'?'Dirija-se ao pátio':'Carregamento em andamento'}</div></div>`:`<div class="tvg off"><div class="tvn">Nenhum motorista chamado</div></div>`;
+  const mais=outros.length?`<div class="tvo">${outros.map(f=>`<div><b>${esc(f.nome1||'–')}</b><span>${esc(f.placa||'')}</span></div>`).join('')}</div>`:'';
+  const lista=W_.slice(0,5).map((f,i)=>`<div class="tvi"><span class="tvq">${String(i+1).padStart(2,'0')}</span><div><b>${esc(f.nome1||'–')}</b><span>${esc(f.placa||'')}</span></div></div>`).join('')||'<p class="tvf">Fila vazia</p>';
+  if(tv)tv.innerHTML=`<header class="tvh"><h1>Fila de carregamento</h1></header><section class="tvl"><div class="tvk"><i></i>Chamado agora</div>${card}${mais}</section><section class="tvr"><div class="tvk"><span>Próximos na fila</span><em>${W_.length} aguardando</em></div>${lista}<p class="tvf">${ic('clock')}Aguarde seu nome e sua placa aparecerem em «Chamado agora».</p></section>`}))}
 
 /* ---------- ADMIN ---------- */
 function admin(){app.innerHTML='';unsubs.push(()=>{pSub.forEach(u=>u());pSub=[]});adm?painel(adm):login()}
