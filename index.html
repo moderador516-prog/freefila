@@ -75,7 +75,7 @@ html{background:#fff;color-scheme:light}body{overscroll-behavior:none}
 .es-tr{display:grid;grid-template-columns:24px minmax(0,1fr) 62px 38px 76px;gap:7px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--b);font-size:13px;line-height:1.35;background:#fff}
 .es-th{font-size:10.5px;font-weight:700;color:var(--m);text-transform:uppercase;padding-top:8px;padding-bottom:8px;margin-top:4px;border-top:1px solid var(--b)}
 summary.es-tr{cursor:pointer;list-style:none}summary.es-tr::-webkit-details-marker{display:none}
-.es-n{min-width:0}.es-n b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.es-n small{display:block;color:var(--m);font-size:12px}.es-n .hv{font-size:11px;margin-top:2px}
+.es-n{min-width:0}.es-n b{display:block;font-size:13.5px;overflow-wrap:anywhere}.es-n small{display:block;color:#4B5563;font-size:12px}.es-n .hv{font-size:11px;margin-top:2px}
 .es-c{text-align:center;min-width:0;overflow-wrap:anywhere}.es-c b{display:block;font-size:12.5px}.es-cid{font-style:normal;font-size:10.5px;line-height:1.2;display:inline-block}.es-c small{display:block;color:var(--m);font-size:10.5px;line-height:1.2}
 .es-num{width:24px;height:24px;border-radius:50%;background:#F3F4F6;display:grid;place-items:center;font-weight:700;font-size:12px}
 summary.es-top{background:var(--gl)}.es-top .es-num{background:var(--g);color:#fff}
@@ -99,7 +99,7 @@ summary.es-top{background:var(--gl)}.es-top .es-num{background:var(--g);color:#f
 const app=document.getElementById('app'),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-const fmt=ms=>ms==null?'–':ms<60000?'<1 min':'~'+Math.round(ms/60000)+' min';
+const fmt=ms=>ms==null?'–':ms<60000?'<1 min':ms<3.6e6?'~'+Math.round(ms/60000)+' min':'~'+Math.floor(ms/3.6e6)+' h '+Math.round(ms%3.6e6/60000)+' min';
 const hhmm=ms=>ms?new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'–';
 const av=a=>a.length?a.reduce((x,y)=>x+y)/a.length:null;
 const ini=n=>(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
@@ -126,7 +126,7 @@ if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBA
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,b)=>a.chamadoEm-b.chamadoEm),g=[];
  for(let i=1;i<c.length;i++){const d=c[i].chamadoEm-c[i-1].chamadoEm;if(d<7200000)g.push(d)}
- return{espera:av(c.map(f=>f.chamadoEm-(f.entrou||f.criado))),carga:av(g)}}
+ return{espera:av(c.map(f=>f.chamadoEm-(f.entrou||f.criado)).filter(d=>d<432e5)),carga:av(g)}}
 const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
 const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora','Itapetininga','STI','PGL'];
 const tk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
@@ -368,7 +368,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    return`<div class="prog"><div><span>Progresso da fila</span><b>${p}%</b></div><div class="trk" role="progressbar" aria-label="Progresso da fila" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div><small>${k} de ${T_.length} finalizado(s)</small></div>`})()}
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
    ${O.length?`<div class="ban">${ic('warn')}Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
-   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}${tb=='w'&&W.length?'<div class="dock"><button class="btn" style="font-size:16px;padding:14px" onclick="proximo()">Chamar próximo</button></div>':''}`}
+   ${L.map(row).join('')||'<p class="mt" style="padding:30px">'+(tb=='w'?'Nenhum motorista aguardando.':tb=='c'?'Nenhum motorista chamado.':'Nenhum motorista no pátio.')+'</p>'}${tb=='w'&&W.length?'<div class="dock"><button class="btn" style="font-size:16px;padding:14px" onclick="proximo()">Chamar próximo</button></div>':''}`}
   else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn t" onclick="csvH('${h.id}')">${ic('down')}CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia salvo ainda.</p>'}
    <div class="pad"><label>Privacidade (LGPD)</label><button class="btn o" onclick="limpaCad()">Apagar cadastros antigos</button><p class="sub" style="font-size:12px">Remove nome, telefone e foto de quem não usa a fila há muito tempo.</p></div>`}
   else if(vw=='v')drawV();
