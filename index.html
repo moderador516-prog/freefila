@@ -66,7 +66,7 @@ nav.bn a{flex:none;display:flex;align-items:center;gap:12px;font-size:14px;paddi
 html{background:#fff;color-scheme:light}body{overscroll-behavior:none}
 .top{position:sticky;top:0;background:#fff;z-index:3}
 #app.adm{height:100vh;height:100dvh;min-height:0;overflow:hidden}.adm .top{flex:none}#app.adm #m{flex:1;min-height:0;overflow-y:auto}.adm .stats{position:sticky;top:0;background:#fff;z-index:2}
-@media(max-width:899px){#app.adm nav.bn{position:static;transform:none;flex:none}#app.adm #m{padding-bottom:0}}
+@media(max-width:899px){#app.adm nav.bn{position:static;transform:none;flex:none}#app.adm:has(nav.bn) #m{padding-bottom:0}}
 .md{position:fixed;inset:0;z-index:50;background:#0006;display:grid;place-items:center;padding:20px}.md form{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:340px}
 .gi{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}button.tag{flex:none;margin:0;border:1px solid var(--g);background:#fff;cursor:pointer;padding:4px 8px}button.tag.ok{background:var(--gl)}.hv.ok{color:var(--gd)}.hv.ok i{background:var(--g)}
 .pad label.imp{display:flex;justify-content:center;margin:0}
@@ -85,6 +85,9 @@ summary.es-top{background:var(--gl)}.es-top .es-num{background:var(--g);color:#f
 .es-det>small{color:var(--m);font-weight:600;font-size:12px}.es-chk{max-height:220px;overflow:auto;font-size:13px}.es-chk label{display:flex;gap:10px;align-items:center;margin:0;padding:8px 0}.es-chk input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--g)}
 .dock{position:sticky;bottom:0;z-index:3;background:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--b);box-shadow:0 -4px 12px #0001}.dock .btn{width:100%}
 .spin{width:14px;height:14px;border:2px solid var(--g);border-top-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#app.adm #m{display:flex;flex-direction:column}#app.adm #m>*{flex:none}.dock{margin-top:auto}
+.row.cp{flex-wrap:nowrap;gap:10px;padding:8px 14px}.row.cp .av{width:36px;height:36px;font-size:13px}.row.cp b{font-size:14.5px}.row.cp small{font-size:12px}.row.cp .i{flex:1 1 0}.row.cp .ac{flex-wrap:nowrap;flex:none}
+.sec2{display:flex;flex-wrap:wrap;gap:0 4px;margin-top:1px}.sec2 .btn{padding:3px 8px 3px 0;font-size:12px}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -350,10 +353,10 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.delEsc=id=>confirm('Remover da escala?')&&db.collection('escalados').doc(id).delete();
  const row=f=>{const d=D[f.id]||{},e=esc_(f),late=tb=='c'&&Date.now()-f.chamadoEm>=LIM*6e4,id=f.id;
   const wa=d.tel?`<a class="btn t sm" target="_blank" rel="noopener" href="https://wa.me/${d.tel.length<=11?'55':''}${d.tel}?text=${encodeURIComponent('Sua vez, dirija-se ao pátio')}">${ic('chat')}WhatsApp</a>`:'';
-  const tx=(fn,l)=>`<button class="btn t sm" onclick="${fn}('${id}')">${l}</button>`,pr=(fn,l)=>`<button class="btn" style="padding:12px 28px;font-size:16px" onclick="${fn}('${id}')">${l}</button>`;
-  const b=tb=='w'?`${wa}${tx('pular','Pular')}${tx('rem','Remover')}${pr('chamar','Chamar')}`:tb=='c'?`${wa}${tx('faltou','Não compareceu')}${tx('ausente','Remover')}${pr('chegou','Chegou')}`:`${wa}${pr('fim','Finalizar')}`;
+  const tx=(fn,l)=>`<button class="btn t sm" onclick="${fn}('${id}')">${l}</button>`,pr=(fn,l)=>`<button class="btn k" style="padding:7px 14px" onclick="${fn}('${id}')">${l}</button>`,go_=(fn,l)=>`<button class="btn t" style="color:var(--gd);font-size:15px;padding:8px 6px" onclick="${fn}('${id}')">${l}</button>`;
+  const sec=tb=='w'?wa+tx('pular','Pular')+tx('rem','Remover'):tb=='c'?wa+tx('faltou','Não compareceu')+tx('ausente','Remover'):wa,b=tb=='w'?go_('chamar','Chamar'):tb=='c'?pr('chegou','Chegou'):pr('fim','Finalizar');
   const h=tb=='c'?` · chamado ${hhmm(f.chamadoEm)} · ${ic('clock')}<span class="tm${late?' late':''}" data-t="${f.chamadoEm}">${mins(f.chamadoEm)}</span>`:tb=='a'?` · chegou ${hhmm(f.chegouEm)} · ${ic('clock')}no pátio: <b class="tm st" style="display:inline;font-size:inherit" data-t="${f.chegouEm}">${mins(f.chegouEm)}</b>`:'';
-  return`<div class="row${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e&&!e.extra?`<span class="tag">${esc(tagE(e)||'escalado')}${e.presente?' '+ic('ok'):''}</span>`:temEsc()?'<span class="tag r">fora da escala</span>':''}${e&&e.extra&&rts(e.id)?`<span class="tag">${esc(rts(e.id))}</span>`:''}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}${f.faltas?' · '+f.faltas+' falta(s)':''}</small>${tb!='a'?hvTag(e):''}</div><div class="ac">${b}</div></div>`};
+  return`<div class="row cp${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(d.nome)}${e&&!e.extra?`<span class="tag">${esc(tagE(e)||'escalado')}${e.presente?' '+ic('ok'):''}</span>`:temEsc()?'<span class="tag r">fora da escala</span>':''}${e&&e.extra&&rts(e.id)?`<span class="tag">${esc(rts(e.id))}</span>`:''}</b><small>${esc(d.placa)} · ${esc(d.tipo||'–')}${h}${f.faltas?' · '+f.faltas+' falta(s)':''}</small>${tb!='a'?hvTag(e):''}<div class="sec2">${sec}</div></div><div class="ac">${b}</div></div>`};
  function draw(){const m=$('#m');if(!m)return;
   const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escala e rotas',E.filter(e=>e.presente).length+' de '+E.length+' presentes · '+lista().length+' rotas'],v:['Alto valor',AV.filter(p=>p.dia==dv).length+' pacote(s) · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
   if(av2)$('#hd').innerHTML=`<div><h1>Alto valor</h1><small>Operador: ${esc(av2)}</small></div><button class="btn" onclick="fimAV()">Finalizar</button>`;
@@ -365,7 +368,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    return`<div class="prog"><div><span>Progresso da fila</span><b>${p}%</b></div><div class="trk" role="progressbar" aria-label="Progresso da fila" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div><small>${k} de ${T_.length} finalizado(s)</small></div>`})()}
    <div class="mt">Espera média <b>${fmt(st.espera)}</b> · Carregamento médio <b>${fmt(st.carga)}</b></div>
    ${O.length?`<div class="ban">${ic('warn')}Fora da escala: ${O.map(f=>esc(D[f.id].placa)).join(', ')}</div>`:''}
-   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}<div class="sec-row"><button class="btn t" onclick="csvDia()">${ic('down')}Baixar CSV do dia</button></div>${tb=='w'&&W.length?'<div class="dock"><button class="btn" style="font-size:16px;padding:14px" onclick="proximo()">Chamar próximo</button></div>':''}`}
+   ${L.map(row).join('')||'<p class="mt" style="padding:30px">Ninguém aqui.</p>'}${tb=='w'&&W.length?'<div class="dock"><button class="btn" style="font-size:16px;padding:14px" onclick="proximo()">Chamar próximo</button></div>':''}`}
   else if(vw=='h'){m.innerHTML=`${H.map(h=>`<div class="row"><div class="i"><b>${esc(h.dia.split('-').reverse().join('/'))}</b><small>${h.carregaram} carregaram de ${h.total} · espera ${fmt(h.espera)} · carga ${fmt(h.carga)}<br>${hhmm(h.primeiro)} – ${hhmm(h.ultimo)} · ${h.ausentes} ausente(s) · ${h.faltas} falta(s)</small></div><div class="ac"><button class="btn t" onclick="csvH('${h.id}')">${ic('down')}CSV</button></div></div>`).join('')||'<p class="mt" style="padding:30px">Nenhum dia salvo ainda.</p>'}
    <div class="pad"><label>Privacidade (LGPD)</label><button class="btn o" onclick="limpaCad()">Apagar cadastros antigos</button><p class="sub" style="font-size:12px">Remove nome, telefone e foto de quem não usa a fila há muito tempo.</p></div>`}
   else if(vw=='v')drawV();
