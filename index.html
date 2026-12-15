@@ -152,7 +152,7 @@ function beep(f,d){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGa
 function ring(){if(SOM&&AC){calar();SRC=AC.createBufferSource();SRC.buffer=SOM;SRC.connect(AC.destination);SRC.start()}else{beep(880,.22);setTimeout(()=>beep(1175,.22),280)}navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}
 function parar(){calar();clearInterval(alT);clearTimeout(pT);navigator.vibrate&&navigator.vibrate(0);$('#al').style.display='none';document.title=ttl}
 function alerta(k){const c=k=='c',t=c?'SUA VEZ!':'VOCÊ É O PRÓXIMO',m=c?'Dirija-se ao pátio de carregamento.':'Fique atento, você será chamado em breve.';
- if(document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:m,icon:'icon.svg',badge:'icon.svg',vibrate:[400,200,400,200,600],requireInteraction:true,tag:'fila',renotify:true})).catch(()=>{});
+ if(document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:m,icon:'icon-192.png',badge:'icon-192.png',vibrate:[400,200,400,200,600],requireInteraction:true,tag:'fila',renotify:true})).catch(()=>{});
  const a=$('#al');a.innerHTML=`<div class="bell">${IC.bell}</div><h1>${t}</h1><p>${m}</p><button class="btn w" style="background:#fff;color:var(--gd);max-width:320px" onclick="parar()">Ok, entendi</button>`;a.style.display='flex';
  document.title=t;clearInterval(alT);clearTimeout(pT);ring();if(c)alT=setInterval(ring,3500);else pT=setTimeout(parar,8000)}
 async function wake(){try{if(!WL||WL.released)WL=await navigator.wakeLock.request('screen')}catch(e){}}
