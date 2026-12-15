@@ -127,6 +127,9 @@ function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,
 const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
 const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora','Itapetininga','STI','PGL'];
 const tk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+const igual=(a,b)=>{const ta=tk(a.nome),tb=tk(b.nome),pa=norm(a.placa||''),pb=norm(b.placa||''),x=String(a.tel||'').replace(/\D/g,''),y=String(b.tel||'').replace(/\D/g,'');
+ if(x&&x==y)return true;if(key(a.nome||'')&&key(a.nome||'')==key(b.nome||''))return true;
+ if(pa&&pa==pb&&ta.some(w=>tb.includes(w)))return true;return ta.length>1&&tb.length>1&&(ta.every(w=>tb.includes(w))||tb.every(w=>ta.includes(w)))};
 const acha=(E,d)=>{if(!d)return;const p=norm(d.placa||''),k=key(d.nome||''),t=tk(d.nome);
  let r=p&&E.find(e=>norm(e.placa)==p)||k&&E.find(e=>key(e.nome)==k);if(r)return r;
  const c=E.filter(e=>{const a=tk(e.nome);return a.length>1&&t.length>1&&(a.every(x=>t.includes(x))||t.every(x=>a.includes(x)))});return c.length==1?c[0]:undefined};
@@ -250,6 +253,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  function chk(){if(!ld.f||!ld.d||!ld.e)return;
   F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}
    const d=D[f.id];if(!e&&d&&d.nome&&!auto['n'+f.id]){auto['n'+f.id]=1;db.collection('escalados').doc('q'+f.id).set({nome:d.nome,placa:d.placa||'',gaiola:'',presente:true,presenteEm:f.entrou||f.criado,dia:hoje(),extra:true}).catch(()=>delete auto['n'+f.id])}});
+  if(ld.r)E.filter(a=>a.extra&&!auto['m'+a.id]).forEach(a=>{const b=E.find(x=>x.id!=a.id&&!x.extra&&igual(a,x));if(!b)return;auto['m'+a.id]=1;const w=db.batch();
+   RT.filter(r=>(r.motoristas||[]).includes(a.id)).forEach(r=>{w.update(rr(r.id),{motoristas:FV.arrayRemove(a.id)});w.update(rr(r.id),{motoristas:FV.arrayUnion(b.id)})});
+   w.update(db.collection('escalados').doc(b.id),{presente:!!(a.presente||b.presente),presenteEm:a.presenteEm||b.presenteEm||Date.now(),placa:a.placa||b.placa});w.delete(db.collection('escalados').doc(a.id));w.commit().catch(()=>delete auto['m'+a.id])});
   const o=F.filter(f=>f.status=='espera'&&off(f)).map(f=>f.id);if(seen&&o.some(i=>!seen.has(i)))ring();seen=new Set(o)}
  window.V=v=>{vw=v;draw();$('#m').scrollTop=0};window.S=t=>{tb=t;draw();$('#m').scrollTop=0};
  window.chamar=id=>{const el=window.event&&window.event.target.closest('button');if(el)el.disabled=true;const r=db.collection('fila').doc(id);db.runTransaction(async t=>{const d=await t.get(r);if(d.data().status!='espera')throw 'x';t.update(r,{status:'chamado',chamadoEm:Date.now()})}).catch(e=>e=='x'&&alert('Este motorista já foi chamado ou saiu da fila.')).finally(()=>{if(el)el.disabled=false})};
@@ -310,7 +316,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   db.collection('altoValor').doc(dv+'_'+norm(t)).set({tbr:t,rota:rd,dia:dv,criado:Date.now(),resp:localStorage.resp||''});
   navigator.vibrate&&navigator.vibrate(60);beep(1400,.08);ms.style.color='';ms.innerHTML=ic('ok')+esc(t)+(rd?' → '+esc(rd):'')};
  window.pkRota=(id,el)=>db.collection('altoValor').doc(id).update({rota:el.value});
- window.respSet=v=>localStorage.resp=v.trim();const resps=L=>[...new Set(L.map(p=>p.resp).filter(Boolean))].join(', ');
+ window.respSet=v=>{if(!localStorage.av2)localStorage.resp=v.trim()};const resps=L=>[...new Set(L.map(p=>p.resp).filter(Boolean))].join(', ');
  window.entrega=(r,v)=>{if(!v&&!confirm('Desfazer a entrega desta rota?'))return;const b=db.batch();linhasAV().filter(p=>p.rota==r).forEach(p=>b.update(db.collection('altoValor').doc(p.id),{entregue:v}));b.commit().catch(()=>alert('Não foi possível atualizar.'))};
  window.pkDel=id=>confirm('Remover este pacote da lista?')&&db.collection('altoValor').doc(id).delete();
  window.limpaAV=()=>{const L=linhasAV();L.length&&confirm('Apagar os '+L.length+' pacotes de '+dBR()+'?')&&delAll(L.map(p=>db.collection('altoValor').doc(p.id)))};
@@ -320,7 +326,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const ws=XLSX.utils.aoa_to_sheet([['PACOTES DE ALTO VALOR'],['Data:',dBR(),'Responsável:',resps(L)],[],['TBR','Rota','Motorista','Assinatura'],...L.map(p=>[p.tbr,p.rota||'',nomesP(p),''])]);
   ws['!cols']=[{wch:26},{wch:12},{wch:32},{wch:32}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];ws['!rows']=[{},{},{},{},...L.map(()=>({hpt:30}))];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Alto valor');XLSX.writeFile(wb,'alto-valor-'+dv+'.xlsx')};
- function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad">${av2?'':'<a onclick="segundoOp()" style="display:block;margin-bottom:14px;cursor:pointer;color:var(--gd);text-decoration:underline">Atribuir a um segundo operador</a>'}<label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)"><label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)"><label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
+ function drawV(only){const m=$('#m');if(!$('#sc')){m.innerHTML=`<div class="pad">${av2?'':'<a onclick="segundoOp()" style="display:block;margin-bottom:14px;cursor:pointer;color:var(--gd);text-decoration:underline">Atribuir a um segundo operador</a>'}<label style="margin-top:0">Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)">${av2?`<label>Responsável</label><input value="${esc(av2)}" readonly style="background:#F3F4F6">`:`<label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)">`}<label>Rota padrão dos próximos bips</label><select id="rd" onchange="rdSet(this)"></select>
    <label>Bipar pacote (TBR) <a id="dg" onclick="digitar()" style="float:right;font-weight:400;text-decoration:underline;color:var(--gd);cursor:pointer">digitar manualmente</a></label><input id="sc" inputmode="none" autocomplete="off" autocapitalize="characters" placeholder="Bipe ou digite o TBR e Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0"></div>
    <div class="sec-row"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button>${av2?'':'<button class="btn t" style="font-weight:400;opacity:.8" onclick="limpaAV()">Limpar esta data</button>'}</div></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
   const s=$('#rd'),o=rotaOpts();if(s.dataset.o!=o){s.dataset.o=o;s.innerHTML=o}s.value=rd;if($('#dv').value!=dv)$('#dv').value=dv;
@@ -330,14 +336,15 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.importar=async inp=>{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),ops=[];let n=0;
   const k=(r,re)=>{const x=Object.keys(r).find(y=>re.test(y.toLowerCase()));return x?String(r[x]).trim():''};
   rows.forEach(r=>{const nome=k(r,/nome|motorista/),placa=k(r,/placa/);let g=k(r,/gaiola|cx|doca/).toUpperCase();if(/^\d+$/.test(g))g='CX'+g;if(!nome&&!placa)return;
-   const ref=db.collection('escalados').doc(norm(placa)||db.collection('escalados').doc().id);ops.push([ref,{nome,placa:placa.toUpperCase(),gaiola:g,presente:false,dia:hoje(),tel:String(k(r,/tel|fone|celular/)||'').replace(/\D/g,'')}]);n++;
+   const tel=String(k(r,/tel|fone|celular/)||'').replace(/\D/g,''),ex=E.find(e=>igual(e,{nome,placa,tel})),ref=db.collection('escalados').doc(ex?ex.id:norm(placa)||db.collection('escalados').doc().id);ops.push([ref,{nome:ex?ex.nome:nome,placa:placa.toUpperCase(),gaiola:g,dia:hoje(),tel,extra:false,...(ex?{}:{presente:false})},{merge:true}]);n++;
    [...new Set([...k(r,/rota/).split(/[,;\/]+/),/^(CX|MX)\d+$/.test(g)?g:''].filter(x=>x.trim()).map(cod))].forEach(c=>ops.push(poeRota(c,ref.id)))});
   for(let i=0;i<ops.length;i+=450){const b=db.batch();ops.slice(i,i+450).forEach(o=>b.set(...o));await b.commit()}
   alert(n+' escalados importados.');inp.value=''};
  const conhecidos=()=>{const m=new Map();[...H].reverse().forEach(h=>(h.linhas||[]).forEach(l=>l.nome&&m.set(l.nome,l.placa)));Object.values(M).forEach(x=>m.set(x.nome,x.placa));return m};
  window.sugPlaca=v=>{const p=conhecidos().get(v);if(p)$('#ep').value=p};
  window.addEsc=async ev=>{ev.preventDefault();const nome=$('#en').value.trim(),placa=$('#ep').value.trim().toUpperCase();let g=$('#eg').value.trim();if(/^\d+$/.test(g))g='CX'+g;g=g?cod(g):'';
-  if(!nome||!placa)return;const ref=db.collection('escalados').doc(),b=db.batch();b.set(ref,{nome,placa,gaiola:g,presente:false,dia:hoje()});if(/^(CX|MX)\d+$/.test(g))b.set(...poeRota(g,ref.id));
+  if(!nome||!placa)return;const ex=E.find(e=>igual(e,{nome,placa})),ref=ex?db.collection('escalados').doc(ex.id):db.collection('escalados').doc(),b=db.batch();
+  if(ex)b.update(ref,{placa,extra:false,...(g?{gaiola:g}:{})});else b.set(ref,{nome,placa,gaiola:g,presente:false,dia:hoje()});if(/^(CX|MX)\d+$/.test(g))b.set(...poeRota(g,ref.id));
   ev.target.closest('.md').remove();await b.commit()};
  const tagE=e=>rts(e.id)||(/^(CX|MX)\d+$/.test(e.gaiola)?'':e.gaiola),naFila=e=>[...F].reverse().find(f=>deHoje(f)&&f.status!='saiu'&&(esc_(f)||{}).id==e.id);
  window.delEsc=id=>confirm('Remover da escala?')&&db.collection('escalados').doc(id).delete();
