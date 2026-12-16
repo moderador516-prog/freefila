@@ -116,6 +116,9 @@ summary.es-top{background:var(--gl)}.es-top .es-num{background:var(--g);color:#f
 .tvf{display:flex;align-items:center;gap:8px;color:var(--ts);font-size:15px;margin:14px 2px 0}.tvf svg{width:18px;height:18px;flex:none}
 #app.t.lt{color:var(--tt)}.tv p.tvf{font-size:15px;color:var(--ts);margin:14px 2px 0}
 @media(max-width:900px){.tv{grid-template-columns:1fr;padding:20px}}
+#net{display:none;position:fixed;top:0;left:0;right:0;z-index:200;background:#B45309;color:#fff;text-align:center;font:600 13px Inter,system-ui,sans-serif;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px}
+html.offl #net{display:block}html.offl #app{padding-top:calc(30px + env(safe-area-inset-top,0px));box-sizing:border-box}
+body:has(#app.t) #net{font-size:clamp(16px,2vw,24px);padding-bottom:10px}html.offl body:has(#app.t) #app{padding-top:clamp(46px,5vw,60px)}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -151,7 +154,16 @@ const IC={back:svg('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
 hist:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
 const ic=n=>IC[n].replace('<svg ','<svg class="ic" aria-hidden="true" ');
 let db,auth,unsubs=[],pSub=[],adm=null,ready=false;const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
-if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth()}
+if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();conexao()}
+function conexao(){let ok=Date.now(),off=false;const bar=document.createElement('div');bar.id='net';bar.setAttribute('role','status');document.body.appendChild(bar);
+ const hh=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ const set=v=>{if(v==off)return;off=v;document.documentElement.classList.toggle('offl',v)};
+ const show=()=>{if(off)bar.textContent='Sem conexão. Atualizado às '+hh(ok)};
+ const up=()=>{ok=Date.now();set(false)},down=()=>{set(true);show()};
+ for(const P of [firebase.firestore.Query.prototype,firebase.firestore.DocumentReference.prototype]){const o=P.onSnapshot;P.onSnapshot=function(...a){const i=a.findIndex(x=>typeof x=='function');if(i>=0){const f=a[i];a[i]=s=>{if(!s.metadata.fromCache&&!off)ok=Date.now();f(s)}}return o.apply(this,a)}}
+ const sonda=()=>{if(!navigator.onLine)return down();const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+  fetch('https://firestore.googleapis.com/',{mode:'no-cors',cache:'no-store',signal:c.signal}).then(up,down).finally(()=>clearTimeout(t))};
+ addEventListener('offline',down);addEventListener('online',sonda);setInterval(sonda,20000);setInterval(()=>{if(!off)ok=Math.max(ok,0);show()},30000);sonda()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,b)=>a.chamadoEm-b.chamadoEm),g=[];
  for(let i=1;i<c.length;i++){const d=c[i].chamadoEm-c[i-1].chamadoEm;if(d<7200000)g.push(d)}
