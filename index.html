@@ -218,7 +218,12 @@ let foto='',avisos={},PF=null;const LGPD='<p class="sub" style="font-size:12px;m
 const topo=(h,t,a='')=>`<div class="top"><div><h1>${h}</h1><small>${t}</small></div>${a}</div>`;
 function cliente(){const id=localStorage.meuId;if(id)return fila(id);localStorage.tel?perfil(localStorage.tel):telefone()}
 function telefone(){app.innerHTML=topo('Fila de Motoristas','Informe seu telefone para entrar')+`<form class="pad" onsubmit="perfil($('#t').value,event)"><label>Telefone (WhatsApp)</label><input id="t" type="tel" inputmode="numeric" placeholder="16 99999-9999" oninput="mTel(this)" required><button class="btn w" style="margin-top:22px">Continuar</button>${LGPD}</form><a class="lk" href="#/">${ic('back')}Início</a>`}
+let locOkAt=0;
 async function perfil(t,e){e&&e.preventDefault();t=String(t).replace(/\D/g,'');if(t.length<10)return alert('Telefone inválido.');
+ if(Date.now()-locOkAt>6e5){
+  app.innerHTML=topo('Fila de Motoristas','Verificando sua localização')+`<div class="pad"><p class="sub" id="gw">Aguarde, estamos confirmando que você está no local.</p><div id="gm" role="alert" style="display:none;padding:12px 14px;border-radius:10px;background:#FBE3E1;color:#C0392B;font-size:14px"></div><button class="btn w" id="rt" style="display:none;margin-top:18px" onclick="perfil('${t}')">Tentar novamente</button></div><a class="lk" href="#" onclick="delete localStorage.tel;telefone();return false">Trocar telefone</a>`;
+  try{const g=await posicao();if(g.d-Math.min(g.acc,150)>LOCAL.raio)throw 'Você precisa estar no local para entrar na fila. Distância aproximada: '+Math.round(g.d)+' m.';locOkAt=Date.now()}
+  catch(m){const w=$('#gw'),g=$('#gm'),b=$('#rt');if(!g)return;w.style.display='none';g.textContent=String(m);g.style.display='block';b.style.display='block';return}}
  try{const r=await db.collection('motoristas').doc(t).get();PF=r.exists?r.data():null}catch(x){return alert('Erro de conexão. Tente novamente.')}
  localStorage.tel=t;form(t)}
 function form(t){foto='';const d=PF||{};
@@ -248,7 +253,7 @@ function avisoLoc(bt,m){const g=$('#gm');if(g){g.textContent=m;g.style.display='
 async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
  const bt=e.target.querySelector('button');if(bt.disabled)return;bt.disabled=true;
  try{Notification.requestPermission()}catch(x){}
- try{const g=await posicao();if(g.d-Math.min(g.acc,150)>LOCAL.raio)return avisoLoc(bt,'Você precisa estar no local para entrar na fila. Distância aproximada: '+Math.round(g.d)+' m.')}catch(m){return avisoLoc(bt,String(m))}
+ if(Date.now()-locOkAt>6e5)try{const g=await posicao();if(g.d-Math.min(g.acc,150)>LOCAL.raio)return avisoLoc(bt,'Você precisa estar no local para entrar na fila. Distância aproximada: '+Math.round(g.d)+' m.')}catch(m){return avisoLoc(bt,String(m))}
  const g_=$('#gm');if(g_)g_.style.display='none';
  const nome=novo?$('#n').value.trim():d.nome,placa=$('#pl').value.trim().toUpperCase(),tipo=$('#tp').value,f=foto||d.foto||'';
  const r=db.collection('fila').doc(),m=db.collection('motoristas').doc(t),b=db.batch();
