@@ -161,7 +161,7 @@ body:has(#app.t) #net{font-size:clamp(16px,2vw,24px);padding-bottom:10px}html.of
 .es-sc .es-st,.es-sc .es-doca{padding:3px 0;border-radius:6px;font-size:11px;font-weight:700;line-height:16px;text-align:center}
 .md select{width:100%}
 .cmp{font-style:normal;font-weight:800;color:#2563EB;margin-left:3px;font-size:.95em}
-.hv .rt{font-weight:800}
+.hv .cmp{color:inherit;font-weight:inherit}
 .cmpl{font-size:12px;color:var(--m)}
 details.es-card>summary{list-style:none;cursor:pointer}
 details.es-card>summary::-webkit-details-marker{display:none}
@@ -209,7 +209,8 @@ hist:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),clip:svg('<re
 const ic=n=>IC[n].replace('<svg ','<svg class="ic" aria-hidden="true" ');
 let db,auth,authReady,unsubs=[],pSub=[],adm=null,ready=false;const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
 if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);if(window.APPCHECK_SITE_KEY&&firebase.appCheck){try{firebase.appCheck().activate(window.APPCHECK_SITE_KEY,true)}catch(e){console.warn('appcheck',e)}}db=firebase.firestore();auth=firebase.auth();authReady=new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});conexao()}
-const ensureAuth=async()=>{await authReady;if(auth.currentUser)return auth.currentUser;try{return(await auth.signInAnonymously()).user}catch(e){throw 'ANON'}};
+const msgAnon=()=>'Não foi possível iniciar a sessão.'+(window.ANON_ERR?' ('+window.ANON_ERR+')':'')+' Avise a equipe.';
+const ensureAuth=async()=>{await authReady;if(auth.currentUser)return auth.currentUser;try{return(await auth.signInAnonymously()).user}catch(e){console.error('anon',e);window.ANON_ERR=e&&(e.code||e.message)||'';throw 'ANON'}};
 function conexao(){let ok=Date.now(),off=false;const bar=document.createElement('div');bar.id='net';bar.setAttribute('role','status');document.body.appendChild(bar);
  const hh=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
  const set=v=>{if(v==off)return;off=v;document.documentElement.classList.toggle('offl',v)};
@@ -280,7 +281,7 @@ async function perfil(t,e){e&&e.preventDefault();t=String(t).replace(/\D/g,'');i
   app.innerHTML=topo('Fila de Motoristas','Verificando sua localização')+`<div class="pad"><p class="sub" id="gw">Aguarde, estamos confirmando que você está no local.</p><div id="gm" role="alert" style="display:none;padding:12px 14px;border-radius:10px;background:#FBE3E1;color:#C0392B;font-size:14px"></div><button class="btn w" id="rt" style="display:none;margin-top:18px" onclick="perfil('${t}')">Tentar novamente</button></div><a class="lk" href="#" onclick="delete localStorage.tel;telefone();return false">Trocar telefone</a>`;
   try{const g=await posicao();if(g.d-Math.min(g.acc,150)>LOCAL.raio)throw 'Você precisa estar no local para entrar na fila. Distância aproximada: '+Math.round(g.d)+' m.';locOkAt=Date.now()}
   catch(m){const w=$('#gw'),g=$('#gm'),b=$('#rt');if(!g)return;w.style.display='none';g.textContent=String(m);g.style.display='block';b.style.display='block';return}}
- PERM=false;try{await ensureAuth();const r=await db.collection('motoristas').doc(t).get();PF=r.exists?r.data():null}catch(x){if(x&&x.code=='permission-denied'){PF=null;PERM=true}else return alert(x=='ANON'?'Não foi possível iniciar a sessão. Avise a equipe.':'Erro de conexão. Tente novamente.')}
+ PERM=false;try{await ensureAuth();const r=await db.collection('motoristas').doc(t).get();PF=r.exists?r.data():null}catch(x){if(x&&x.code=='permission-denied'){PF=null;PERM=true}else return alert(x=='ANON'?msgAnon():'Erro de conexão. Tente novamente.')}
  localStorage.tel=t;form(t)}
 function form(t){foto='';const d=PF||{};
  app.innerHTML=topo(d.nome?'Olá, '+esc(cap(d.nome).split(' ')[0]):'Primeiro acesso',d.nome?'Confirme o veículo de hoje':'Complete seu cadastro',d.nome?avt(d):'')+
@@ -312,7 +313,7 @@ async function enviar(e,t){e.preventDefault();const d=PF||{},novo=!d.nome;
  if(Date.now()-locOkAt>6e5)try{const g=await posicao();if(g.d-Math.min(g.acc,150)>LOCAL.raio)return avisoLoc(bt,'Você precisa estar no local para entrar na fila. Distância aproximada: '+Math.round(g.d)+' m.')}catch(m){return avisoLoc(bt,String(m))}
  const g_=$('#gm');if(g_)g_.style.display='none';
  const nome=String(novo?$('#n').value.trim():d.nome).slice(0,80),placa=$('#pl').value.trim().toUpperCase(),tipo=$('#tp').value,f0=foto||d.foto||'',f=FOTO.test(f0)?f0:'';
- let uid;try{uid=(await ensureAuth()).uid}catch(x){bt.disabled=false;return alert('Não foi possível iniciar a sessão. Avise a equipe.')}
+ let uid;try{uid=(await ensureAuth()).uid}catch(x){bt.disabled=false;return alert(msgAnon())}
  const r=db.collection('fila').doc(),m=db.collection('motoristas').doc(t),b=db.batch();
  const now=Date.now();b.set(r,{status:'espera',criado:now,entrou:now,nome1:nome.split(' ')[0].slice(0,40),placa,uid});b.set(db.collection('dados').doc(r.id),{nome,tel:t,placa,tipo,foto:f});
  if(!PERM)novo?b.set(m,{nome,tel:t,foto:f,placa,tipo,ultimo:now,uid}):b.update(m,foto&&FOTO.test(foto)?{placa,tipo,foto,ultimo:now,uid}:{placa,tipo,ultimo:now,uid});
@@ -439,7 +440,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const avE=e=>{const f=naFila(e);return{nome:e.nome,foto:(f&&D[f.id]&&D[f.id].foto)||(M[e.tel]||{}).foto}};
  const hvTag=e=>{if(!e)return'';const c=rotasDe(e),d=hoje(),T=AV.filter(p=>p.dia==d&&c.includes(p.rota)),multi=c.length>1;
   const st=(n,q)=>(n?`<em class="pe">${n<q?n+' ':''}Pendente${n>1?'s':''}</em>`:'')+(n&&n<q?' · ':'')+(n<q?`<em class="en">✓ ${n?(q-n)+' ':''}Entregue${q-n>1?'s':''}</em>`:'');
-  const ln=(na,L,r)=>{const q=L.length,n=L.filter(p=>!p.entregue).length;if(!q)return'';return`<div class="hv ${na?'k-na':'k-av'}"><i></i><span>${r?`<b class="rt">${esc(r)}</b>${comp(r)?CP:''} · `:''}${q} ${na?'NA'+(q>1?'s':''):'Alto valor'} · ${st(n,q)}${!r&&c.length==1&&comp(c[0])?' '+CP:''}</span></div>`};
+  const ln=(na,L,r)=>{const q=L.length,n=L.filter(p=>!p.entregue).length;if(!q)return'';return`<div class="hv ${na?'k-na':'k-av'}"><i></i><span>${r?`${esc(r)}${comp(r)?' '+CP:''} · `:''}${q} ${na?'NA'+(q>1?'s':''):'Alto valor'} · ${st(n,q)}${!r&&c.length==1&&comp(c[0])?' '+CP:''}</span></div>`};
   if(!multi)return[0,1].map(na=>ln(na,T.filter(p=>!!p.na==!!na),'')).join('');
   return c.map(r=>[0,1].map(na=>ln(na,T.filter(p=>p.rota==r&&!!p.na==!!na),r)).join('')).join('')};
  const nomesD=p=>{if(p.dia!=hoje())return esc(cap(p.mot));const r=RT.find(x=>x.codigo==p.rota);return(r&&r.motoristas||[]).map(i=>E.find(e=>e.id==i)).filter(Boolean).map(e=>{const f=naFila(e);return esc(nm(e.nome))+(f&&f.doca&&['chamado','chegou'].includes(f.status)?' <b class="ep-dc">D'+esc(f.doca)+'</b>':'')}).join(' / ')};
