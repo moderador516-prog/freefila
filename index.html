@@ -156,6 +156,10 @@ body:has(#app.t) #net{font-size:clamp(16px,2vw,24px);padding-bottom:10px}html.of
 .dc.av1{background:#FEF3C7;border-color:#D97706;color:#92400E}.dc.na1{background:#DBEAFE;border-color:#93B4F5;color:#1E40AF}
 .dt{font-size:13px;color:var(--m)}.dt p{display:flex;justify-content:space-between;margin:6px 0 0}.dt strong{color:var(--t)}
 .df{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--b);padding:12px 16px}.df p{margin:0 0 10px;text-align:center;font-size:13px;color:var(--m)}.df .btn{background:var(--gd)}
+.hv.k-av{color:#92400E}.hv.k-av i{background:#D97706}.hv.k-na{color:#1E40AF}.hv.k-na i{background:#2563EB}.hv em{font-style:normal;white-space:nowrap}.hv em.pe{color:#C0392B}.hv em.en{color:var(--gd)}
+.ep-p .ep-ed{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid var(--b);border-radius:10px;background:#fff;color:var(--m);cursor:pointer}.ep-ed svg{width:16px;height:16px}
+.es-sc .es-st,.es-sc .es-doca{padding:3px 0;border-radius:6px;font-size:11px;font-weight:700;line-height:16px;text-align:center}
+.md select{width:100%}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -408,8 +412,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.busca=v=>{busca=v;draw()};
  const rr=id=>db.collection('rotas').doc(id),rts=id=>RT.filter(r=>(r.motoristas||[]).includes(id)).map(r=>r.codigo).join(', ');
  const hvTag=e=>{if(!e)return'';const c=[...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])],d=hoje(),T=AV.filter(p=>p.dia==d&&c.includes(p.rota));return[0,1].map(na=>{const L=T.filter(p=>!!p.na==!!na),q=L.length,n=L.filter(p=>!p.entregue).length;if(!q)return'';
-  const txt=na?(n?n+' NA pendente'+(n>1?'s':'')+(n<q?' · '+(q-n)+' entregue'+(q-n>1?'s':''):''):'✓ '+q+' NA entregue'+(q>1?'s':'')):q+' alto valor'+(!n?' · entregue'+(q>1?'s':''):n<q?' · '+n+' pendente'+(n>1?'s':''):'');
-  return`<div class="hv${na?' na':''}${n?'':' ok'}"><i></i>${txt}</div>`}).join('')};
+  const st=(n?`<em class="pe">${n<q?n+' ':''}Pendente${n>1?'s':''}</em>`:'')+(n&&n<q?' · ':'')+(n<q?`<em class="en">✓ ${n?(q-n)+' ':''}Entregue${q-n>1?'s':''}</em>`:'');
+  return`<div class="hv ${na?'k-na':'k-av'}"><i></i><span>${q} ${na?'NA'+(q>1?'s':''):'Alto valor'} · ${st}</span></div>`}).join('')};
  const nomesD=p=>{if(p.dia!=hoje())return esc(cap(p.mot));const r=RT.find(x=>x.codigo==p.rota);return(r&&r.motoristas||[]).map(i=>E.find(e=>e.id==i)).filter(Boolean).map(e=>{const f=naFila(e);return esc(nm(e.nome))+(f&&f.doca&&['chamado','chegou'].includes(f.status)?' <b class="ep-dc">D'+f.doca+'</b>':'')}).join(' / ')};
  const nomes=c=>{const r=RT.find(x=>x.codigo==c);return r?(r.motoristas||[]).map(i=>nm((E.find(e=>e.id==i)||{}).nome)).filter(Boolean).join(' / '):''};
  const nomesP=p=>p.dia==hoje()?nomes(p.rota):cap(p.mot);
@@ -459,6 +463,13 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.entrega=(r,v,na)=>{const L=linhasAV().filter(p=>p.rota==r&&!!p.na==na&&!!p.entregue!=v);if(!L.length)return;
   const q=L.length+(na?' NA(s)':' pacote(s) de alto valor')+' da rota '+r;if(!confirm(v?(na?'Registrar a entrega de '+q+'?':'O motorista assinou o recebimento de '+q+'?'):'Desfazer o registro de '+q+'?'))return;
   const b=db.batch();L.forEach(p=>b.update(db.collection('altoValor').doc(p.id),{entregue:v}));b.commit().catch(()=>alert('Não foi possível atualizar.'))};
+ window.editaTbr=id=>{const p=AV.find(x=>x.id==id);if(!p)return;const d=document.createElement('div');d.className='md';
+  d.innerHTML=`<form onsubmit="return false"><b>Editar TBR</b><p class="sub">${esc(p.tbr)} · ${p.na?'NA':'Alto valor'}</p><label>Mover para a rota</label><select>${rotaOpts()}</select><button type="button" class="btn w" data-a="m" style="margin-top:12px">Mover</button><button type="button" class="btn t" data-a="l" style="width:100%;color:#C0392B">Excluir TBR</button><button type="button" class="btn t" data-a="x" style="width:100%">Cancelar</button></form>`;
+  app.appendChild(d);const sel=d.querySelector('select');sel.value=p.rota||'';
+  d.onclick=ev=>{const bt=ev.target.closest('[data-a]'),a=bt&&bt.dataset.a;if(ev.target==d||a=='x')return d.remove();
+   if(a=='l'){if(confirm('Excluir o TBR '+p.tbr+'?')){db.collection('altoValor').doc(id).delete().catch(()=>alert('Não foi possível excluir.'));d.remove()}}
+   else if(a=='m'){const n=sel.value;if(n==(p.rota||''))return d.remove();
+    if(confirm('Mover '+p.tbr+' para '+(n?'a rota '+n:'sem rota')+'?'+(p.entregue?' Ele voltará a ficar pendente.':''))){db.collection('altoValor').doc(id).update({rota:n,entregue:false}).catch(()=>alert('Não foi possível mover.'));d.remove()}}}};
  window.pkDel=id=>confirm('Remover este pacote da lista?')&&db.collection('altoValor').doc(id).delete();
  window.limpaAV=()=>{const L=linhasAV();L.length&&confirm('Apagar os '+L.length+' pacotes (alto valor e NA) de '+dBR()+'?')&&delAll(L.map(p=>db.collection('altoValor').doc(p.id)))};
  const grupoAV=r=>!r||/^(CX|MX)\d+$/.test(r)?'cx':['STI','PGL','Itapetininga'].includes(r)?'st':'ci',GAV={cx:'CX / MX',st:'STI / PGL / Itapetininga',ci:'Cidades'};
@@ -485,8 +496,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const np=pend(na);$('#pd').innerHTML=L.length?`<b>${np?np+(na?' aguardando entrega':' aguardando assinatura'):'Nenhuma pendência'}</b><span>${L.length} bipado${L.length>1?'s':''}${semRota?` · <b class="ep-al">${semRota} sem rota definida</b>`:''}</span>`:'';
   const G=[];L.forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
   $('#vl').innerHTML=G.map(g=>{const n=g.p.filter(p=>!p.entregue).length,ok=!n,outro=g.r?tot.filter(p=>p.rota==g.r&&!!p.na!=na&&!p.entregue).length:0,R=esc(g.r);
-   return`<section class="ep-g"><header><div><b>${g.r?'Rota '+R:'Sem rota definida'}</b><small>${g.r?nomesD(g.p[0])||'sem motorista':'Escolha a rota de cada pacote'} · ${g.p.length} pacote${g.p.length>1?'s':''}</small></div>${g.r?`<button class="ep-st${ok?' ok':''}" onclick="entrega('${R}',${!ok},${na})">${ok?(na?'✓ Entregue':'✓ Assinado'):(na?'○ Aguardando entrega':'○ Aguardando assinatura')}</button>`:''}</header>
-   ${g.p.map(p=>`<div class="ep-p"><code>${esc(p.tbr)}</code><select aria-label="Rota do pacote" data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')" aria-label="Remover">${ic('x')}</button></div>`).join('')}
+   return`<section class="ep-g"><header><div><b>${g.r?'Rota '+R:'Sem rota definida'}</b><small>${g.r?nomesD(g.p[0])||'sem motorista':'Toque no lápis para definir a rota'} · ${g.p.length} pacote${g.p.length>1?'s':''}</small></div>${g.r?`<button class="ep-st${ok?' ok':''}" onclick="entrega('${R}',${!ok},${na})">${ok?(na?'✓ Entregue':'✓ Assinado'):(na?'○ Aguardando entrega':'○ Aguardando assinatura')}</button>`:''}</header>
+   ${g.p.map(p=>`<div class="ep-p"><code>${esc(p.tbr)}</code><button class="ep-ed" onclick="editaTbr('${p.id}')" aria-label="Mover ou excluir ${esc(p.tbr)}">${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}</button></div>`).join('')}
    ${outro?`<a class="ep-ou ${na?'o-av':'o-na'}" onclick="modoBip(${!na})"><span>Também tem <b>${outro} ${na?'de ALTO VALOR':'NA'}</b> pendente${outro>1?'s':''}</span><b>Ver ›</b></a>`:''}
    </section>`}).join('')||`<p class="mt" style="padding:30px">Nenhum ${na?'NA':'pacote de alto valor'} bipado nesta data.</p>`;
   $('#vl').querySelectorAll('select[data-v]').forEach(x=>x.value=x.dataset.v)}
