@@ -160,6 +160,13 @@ body:has(#app.t) #net{font-size:clamp(16px,2vw,24px);padding-bottom:10px}html.of
 .ep-p .ep-ed{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid var(--b);border-radius:10px;background:#fff;color:var(--m);cursor:pointer}.ep-ed svg{width:16px;height:16px}
 .es-sc .es-st,.es-sc .es-doca{padding:3px 0;border-radius:6px;font-size:11px;font-weight:700;line-height:16px;text-align:center}
 .md select{width:100%}
+.cmp{font-style:normal;font-weight:800;color:#2563EB;margin-left:3px;font-size:.95em}
+.hv .rt{font-weight:800}
+.cmpl{font-size:12px;color:var(--m)}
+details.es-card>summary{list-style:none;cursor:pointer}
+details.es-card>summary::-webkit-details-marker{display:none}
+.es-card .es-det{padding:10px 14px 14px;border-bottom:1px solid var(--b);background:#FAFBFA}
+.es-card .es-st{padding:3px 8px}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -316,8 +323,12 @@ function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
  let LS,AVP=null;const dr=s=>{LS=s;
   const F=s.docs.map(d=>({id:d.id,...d.data()})).filter(deHoje),me=F.find(f=>f.id==id);if(avisos.c&&(!me||me.status!='chamado')){parar();avisos.c=0}if(me&&['espera','chamado'].includes(me.status))wake();
   const card=(t,n,titulo,c)=>{if(!t)return'';const e=t-n,pl=x=>x+' pacote'+(x>1?'s':'');return`<div class="mc ${n?c:'ok'}"><b>${titulo}</b><span>${n?'Você tem '+pl(n)+' a receber':'✓ '+pl(e)+' já entregue'+(e>1?'s':'')}</span>${n&&e?`<small>✓ ${pl(e)} já entregue${e>1?'s':''}</small>`:''}</div>`};
+  const CPm='<i class="cmp" title="Rota compartilhada" aria-label="Rota compartilhada">⇄</i>';
   const infoRota=()=>{const v=AVP&&AVP.dia==hoje()?AVP:null;if(!v||!v.r)return'<p class="sub">Rota ainda não informada. Confirme com o conferente se há pacotes de alto valor ou NAs.</p>';
-   return`<div class="kv">Rota<b>${esc(v.r)}</b></div>${card(v.t||0,v.n||0,'ALTO VALOR','av1')}${card(v.tn||0,v.nn||0,'NAs','na1')}${v.t||v.tn?'':'<p class="sub">Nenhum pacote de alto valor ou NA para sua rota.</p>'}${v.n||v.nn?'<p class="sub" style="font-weight:700">Recolha com o conferente antes de finalizar.</p>':''}`};
+   const rs=Array.isArray(v.rs)?v.rs:[],multi=rs.length>1,aviso=v.n||v.nn?'<p class="sub" style="font-weight:700">Recolha com o conferente antes de finalizar.</p>':'',leg=rs.some(x=>x.s)?'<p class="sub cmpl">'+CPm+' rota compartilhada com outro motorista</p>':'';
+   if(!multi)return`<div class="kv">Rota<b>${esc(v.r)}${rs[0]&&rs[0].s?' '+CPm:''}</b></div>${card(v.t||0,v.n||0,'ALTO VALOR','av1')}${card(v.tn||0,v.nn||0,'NAs','na1')}${v.t||v.tn?'':'<p class="sub">Nenhum pacote de alto valor ou NA para sua rota.</p>'}${aviso}${leg}`;
+   const com=rs.filter(x=>x.t||x.tn),sem=rs.filter(x=>!x.t&&!x.tn);
+   return com.map(x=>`<div class="kv">Rota<b>${esc(x.c)}${x.s?' '+CPm:''}</b></div>${card(x.t||0,x.n||0,'ALTO VALOR','av1')}${card(x.tn||0,x.nn||0,'NAs','na1')}`).join('')+(com.length?(sem.length?`<p class="sub">Sem pacotes: ${sem.map(x=>esc(x.c)).join(', ')}</p>`:''):'<p class="sub">Nenhum pacote de alto valor ou NA para suas rotas.</p>')+aviso+leg};
   const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc(cap(P.nome).split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">${ic('back')}Início</a>`;
   if(!me||['saiu','finalizado','ausente'].includes(me.status)){wrap(`<div class="bell m">${IC.ok}</div><div class="lbl m">${me?(me.status=='ausente'?'CHAMADA NÃO ATENDIDA':'ATENDIMENTO CONCLUÍDO'):'VOCÊ SAIU DA FILA'}</div><br><button class="btn w" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button>`);return}
   if(me.status=='chamado'){if(!avisos.c){avisos.c=Date.now();alerta('c')}
@@ -377,7 +388,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
  const pub={};
  const pubAV={};
- function publica(){if(ld.f&&ld.e&&ld.r&&ld.v)F.filter(f=>deHoje(f)&&['chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(!e)return;const c=[...new Set([...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])])],L=AV.filter(p=>p.dia==hoje()&&c.includes(p.rota)),A=L.filter(p=>!p.na),N=L.filter(p=>p.na),v={n:A.filter(p=>!p.entregue).length,t:A.length,nn:N.filter(p=>!p.entregue).length,tn:N.length,r:c.join(', '),dia:hoje()},j=JSON.stringify(v);
+ function publica(){if(ld.f&&ld.e&&ld.r&&ld.v)F.filter(f=>deHoje(f)&&['chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(!e)return;const c=[...new Set([...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])])],L=AV.filter(p=>p.dia==hoje()&&c.includes(p.rota)),A=L.filter(p=>!p.na),N=L.filter(p=>p.na),v={n:A.filter(p=>!p.entregue).length,t:A.length,nn:N.filter(p=>!p.entregue).length,tn:N.length,r:c.join(', '),rs:c.map(r=>{const l=L.filter(p=>p.rota==r),a=l.filter(p=>!p.na),n_=l.filter(p=>p.na);return{c:r,n:a.filter(p=>!p.entregue).length,t:a.length,nn:n_.filter(p=>!p.entregue).length,tn:n_.length,s:comp(r)?1:0}}),dia:hoje()},j=JSON.stringify(v);
    if(pubAV[f.id]!==j){pubAV[f.id]=j;db.collection('avPub').doc(f.id).set(v).catch(x=>{delete pubAV[f.id];console.warn(x);if(!window.avisouPub){window.avisouPub=1;alert('O aviso de rota não chegou ao motorista (avPub: '+(x.code||x.message)+'). Verifique as regras do Firestore.')}})}});
   if(!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
   [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
@@ -422,9 +433,15 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   if(!confirm(old.length+' cadastro(s) serão apagados. Cadastros sem data de uso contam como antigos. Continuar?'))return;await delAll(old.map(k=>db.collection('motoristas').doc(k)));alert(old.length+' cadastro(s) apagados.')};
  window.busca=v=>{busca=v;draw()};
  const rr=id=>db.collection('rotas').doc(id),rts=id=>RT.filter(r=>(r.motoristas||[]).includes(id)).map(r=>r.codigo).join(', ');
- const hvTag=e=>{if(!e)return'';const c=[...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])],d=hoje(),T=AV.filter(p=>p.dia==d&&c.includes(p.rota));return[0,1].map(na=>{const L=T.filter(p=>!!p.na==!!na),q=L.length,n=L.filter(p=>!p.entregue).length;if(!q)return'';
-  const st=(n?`<em class="pe">${n<q?n+' ':''}Pendente${n>1?'s':''}</em>`:'')+(n&&n<q?' · ':'')+(n<q?`<em class="en">✓ ${n?(q-n)+' ':''}Entregue${q-n>1?'s':''}</em>`:'');
-  return`<div class="hv ${na?'k-na':'k-av'}"><i></i><span>${q} ${na?'NA'+(q>1?'s':''):'Alto valor'} · ${st}</span></div>`}).join('')};
+ const comp=c=>{const r=RT.find(x=>x.codigo==c);return!!r&&(r.motoristas||[]).length>1};
+ const CP='<i class="cmp" title="Rota compartilhada" aria-label="Rota compartilhada">⇄</i>';
+ const rotasDe=e=>[...new Set([...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])])];
+ const avE=e=>{const f=naFila(e);return{nome:e.nome,foto:(f&&D[f.id]&&D[f.id].foto)||(M[e.tel]||{}).foto}};
+ const hvTag=e=>{if(!e)return'';const c=rotasDe(e),d=hoje(),T=AV.filter(p=>p.dia==d&&c.includes(p.rota)),multi=c.length>1;
+  const st=(n,q)=>(n?`<em class="pe">${n<q?n+' ':''}Pendente${n>1?'s':''}</em>`:'')+(n&&n<q?' · ':'')+(n<q?`<em class="en">✓ ${n?(q-n)+' ':''}Entregue${q-n>1?'s':''}</em>`:'');
+  const ln=(na,L,r)=>{const q=L.length,n=L.filter(p=>!p.entregue).length;if(!q)return'';return`<div class="hv ${na?'k-na':'k-av'}"><i></i><span>${r?`<b class="rt">${esc(r)}</b>${comp(r)?CP:''} · `:''}${q} ${na?'NA'+(q>1?'s':''):'Alto valor'} · ${st(n,q)}${!r&&c.length==1&&comp(c[0])?' '+CP:''}</span></div>`};
+  if(!multi)return[0,1].map(na=>ln(na,T.filter(p=>!!p.na==!!na),'')).join('');
+  return c.map(r=>[0,1].map(na=>ln(na,T.filter(p=>p.rota==r&&!!p.na==!!na),r)).join('')).join('')};
  const nomesD=p=>{if(p.dia!=hoje())return esc(cap(p.mot));const r=RT.find(x=>x.codigo==p.rota);return(r&&r.motoristas||[]).map(i=>E.find(e=>e.id==i)).filter(Boolean).map(e=>{const f=naFila(e);return esc(nm(e.nome))+(f&&f.doca&&['chamado','chegou'].includes(f.status)?' <b class="ep-dc">D'+esc(f.doca)+'</b>':'')}).join(' / ')};
  const nomes=c=>{const r=RT.find(x=>x.codigo==c);return r?(r.motoristas||[]).map(i=>nm((E.find(e=>e.id==i)||{}).nome)).filter(Boolean).join(' / '):''};
  const nomesP=p=>p.dia==hoje()?nomes(p.rota):cap(p.mot);
@@ -509,7 +526,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const np=pend(na);$('#pd').innerHTML=L.length?`<b>${np?np+(na?' aguardando entrega':' aguardando assinatura'):'Nenhuma pendência'}</b><span>${L.length} bipado${L.length>1?'s':''}${semRota?` · <b class="ep-al">${semRota} sem rota definida</b>`:''}</span>`:'';
   const G=[];L.forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
   $('#vl').innerHTML=G.map(g=>{const n=g.p.filter(p=>!p.entregue).length,ok=!n,outro=g.r?tot.filter(p=>p.rota==g.r&&!!p.na!=na&&!p.entregue).length:0,R=esc(g.r);
-   return`<section class="ep-g"><header><div><b>${g.r?'Rota '+R:'Sem rota definida'}</b><small>${g.r?nomesD(g.p[0])||'sem motorista':'Toque no lápis para definir a rota'} · ${g.p.length} pacote${g.p.length>1?'s':''}</small></div>${g.r?`<button class="ep-st${ok?' ok':''}" onclick="entrega(${U(g.r)},${!ok},${na})">${ok?(na?'✓ Entregue':'✓ Assinado'):(na?'○ Aguardando entrega':'○ Aguardando assinatura')}</button>`:''}</header>
+   return`<section class="ep-g"><header><div><b>${g.r?'Rota '+R+(comp(g.r)?' '+CP:''):'Sem rota definida'}</b><small>${g.r?nomesD(g.p[0])||'sem motorista':'Toque no lápis para definir a rota'} · ${g.p.length} pacote${g.p.length>1?'s':''}</small></div>${g.r?`<button class="ep-st${ok?' ok':''}" onclick="entrega(${U(g.r)},${!ok},${na})">${ok?(na?'✓ Entregue':'✓ Assinado'):(na?'○ Aguardando entrega':'○ Aguardando assinatura')}</button>`:''}</header>
    ${g.p.map(p=>`<div class="ep-p"><code>${esc(p.tbr)}</code><button class="ep-ed" onclick="editaTbr(${U(p.id)})" aria-label="Mover ou excluir ${esc(p.tbr)}">${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}</button></div>`).join('')}
    ${outro?`<a class="ep-ou ${na?'o-av':'o-na'}" onclick="modoBip(${!na})"><span>Também tem <b>${outro} ${na?'de ALTO VALOR':'NA'}</b> pendente${outro>1?'s':''}</span><b>Ver ›</b></a>`:''}
    </section>`}).join('')||`<p class="mt" style="padding:30px">Nenhum ${na?'NA':'pacote de alto valor'} bipado nesta data.</p>`;
@@ -556,18 +573,18 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    <input id="q" placeholder="Buscar nome, placa ou CX" value="${esc(busca)}" oninput="busca(this.value)" style="margin-top:8px"></div><div id="el"></div>`;
    const n=p=>RT.filter(r=>new RegExp('^'+p+'\\d+$').test(r.codigo)).length,q=norm(busca),L=lista(),minhas=e=>L.filter(r=>(r.motoristas||[]).includes(e.id));
    $('#sum').innerHTML=`Hoje (${hoje().split('-').reverse().join('/')}) <b>${n('CX')} CX</b> e <b>${n('MX')} MX</b>`;
-   const menu=(k,t,op)=>`<details class="menu"${abr==k?' open':''} ontoggle="abre('${k}',this.open)"><summary>${t}</summary><div>${op}</div></details>`;
-   const box=(c,eid,on,txt)=>`<label><input type="checkbox"${on?' checked':''} onchange="marca('${esc(c)}','${eid}',this)">${esc(txt)}</label>`;
+   const menu=(k,t,op)=>`<details class="menu"${abr==k?' open':''} ontoggle="abre(${U(k)},this.open)"><summary>${t}</summary><div>${op}</div></details>`;
+   const box=(c,eid,on,txt)=>`<label><input type="checkbox"${on?' checked':''} onchange="marca(${U(c)},${U(eid)},this)">${esc(txt)}</label>`;
    const cheg=e=>{const f=naFila(e);return f?(['chegou','finalizado'].includes(f.status)&&f.chegouEm?f.chegouEm:f.entrou||f.criado):e.presenteEm||0};
    const situ=e=>{const f=naFila(e),x=f&&f.status;return{espera:['Aguardando','es-w'],chamado:['Chamado','es-ch'],chegou:['No pátio','es-p'],finalizado:['Finalizado',''],ausente:['Ausente','es-a']}[x]||(e.presente?['Presente','es-ok']:['Pendente',''])};
    const mot=(e,i)=>{const R_=minhas(e),tags=R_.length?R_.map(r=>r.codigo):[tagE(e)].filter(Boolean),f=naFila(e),[st,cl]=situ(e),t=cheg(e),tipo=f&&D[f.id]?D[f.id].tipo:'';
-    return`<details${abr=='e'+e.id?' open':''} ontoggle="abre('e'+${U(e.id)},this.open)"><summary class="es-tr${i?'':' es-top'}"><span class="es-num">${i+1}</span><span class="es-n"><b>${esc(nm(e.nome))}</b><small>${esc(e.placa)}${e.extra?' · fora da escala':''}</small>${hvTag(e)}</span><span class="es-c"><b>${tags.map(c=>/^(CX|MX)\d+$/.test(c)?esc(c):`<i class="es-cid">${esc(c)}</i>`).join('<br>')||'–'}</b></span><span class="es-c">${t?hhmm(t):'–'}</span><span class="es-sc"><span class="es-st ${cl}">${st}</span>${f&&f.doca&&['chamado','chegou'].includes(f.status)?`<span class="es-doca">Doca ${esc(f.doca)}</span>`:''}</span></summary>
+    return`<details class="es-card"${abr=='e'+e.id?' open':''} ontoggle="abre('e'+${U(e.id)},this.open)"><summary class="row cp">${avt(avE(e))}<div class="i"><b>${esc(nm(e.nome))}${tags.map(c=>`<span class="tag">${esc(c)}${comp(c)?' '+CP:''}</span>`).join('')}${e.extra?'<span class="tag r">fora da escala</span>':''}</b><small>${esc(e.placa)}${tipo?' · '+esc(tipo):''}${t?' · '+(f&&['chegou','finalizado'].includes(f.status)?'chegou ':'')+hhmm(t):''}</small>${hvTag(e)}</div><div class="ac col"><span class="es-st ${cl}">${st}</span>${f&&f.doca&&['chamado','chegou'].includes(f.status)?`<span class="dr">Doca ${esc(f.doca)}</span>`:''}</div></summary>
     <div class="es-det">${tipo?`<small>Veículo: ${esc(tipo)}</small>`:''}<div class="es-act">${f?'':`<button class="btn k" onclick="checkinMan(${U(e.id)})">${e.presente?'Colocar na fila':'Check-in'}</button>`}<button class="btn t sm" onclick="delEsc(${U(e.id)})">Remover</button></div><small>Atribuir rotas</small><div class="es-chk">${L.map(r=>box(r.codigo,e.id,(r.motoristas||[]).includes(e.id),r.codigo+(nomes(r.codigo)?' — '+nomes(r.codigo):''))).join('')}</div></div></details>`};
    const livre=r=>`<div class="row"><div class="i"><b>${esc(r.codigo)}</b><small>sem motorista</small></div>
     ${menu('r'+r.id,'Atribuir motoristas',E.map(e=>box(r.codigo,e.id,false,nm(e.nome)+' · '+e.placa)).join('')||'<p class="sub">Adicione um motorista.</p>')}</div>`;
    const ord=e=>(minhas(e)[0]||{}).codigo||e.gaiola||'~';
    const M_=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola+rts(e.id)).includes(q)).sort((a,b)=>(cheg(a)||Infinity)-(cheg(b)||Infinity)||ord(a).localeCompare(ord(b),'pt',{numeric:true}));
    const S_=L.filter(r=>!E.some(e=>(r.motoristas||[]).includes(e.id))&&(!q||norm(r.codigo).includes(q)));
-   $('#el').innerHTML=`<div class="es-tr es-th"><span>#</span><span>Motorista / Placa</span><span class="es-c">Rota</span><span class="es-c">Hora</span><span class="es-c">Status</span></div>${M_.map(mot).join('')||'<p class="mt">Nenhum motorista.</p>'}<div class="gh"><b>Rotas sem motorista</b><small>${S_.length}</small></div>${S_.map(livre).join('')||'<p class="mt">Nenhuma.</p>'}`}}
+   $('#el').innerHTML=`${M_.map(mot).join('')||'<p class="mt">Nenhum motorista.</p>'}<div class="gh"><b>Rotas sem motorista</b><small>${S_.length}</small></div>${S_.map(livre).join('')||'<p class="mt">Nenhuma.</p>'}`}}
  draw()}
 </script></body></html>
