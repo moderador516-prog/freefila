@@ -138,6 +138,10 @@ body:has(#app.t) #net{font-size:clamp(16px,2vw,24px);padding-bottom:10px}html.of
 .ep-p{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--b)}.ep-p code{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700;font-size:14px}.ep-p select{width:auto;max-width:110px;margin:0;padding:6px;font-size:13px}
 .ep-ou,.ep-un{display:block;padding:8px 12px;border-top:1px solid var(--b);font-size:12px;cursor:pointer;color:var(--m);text-decoration:underline}
 .ep-ac{display:block;width:calc(100% - 24px);margin:10px 12px 12px;padding:11px;border:0;border-radius:10px;background:var(--gd);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.ep-g header button.ep-st{border:1px solid #D97706;border-radius:16px;padding:7px 11px;background:#fff;font-family:inherit;cursor:pointer}.ep-g header button.ep-st.ok{border-color:var(--g);background:var(--gl)}
+.ep-g a.ep-ou{display:flex;justify-content:space-between;gap:8px;padding:11px 12px;font-size:14px;text-decoration:none}.ep-g a.o-na{background:#DBEAFE;color:#1E40AF;border-left:6px solid #2563EB}.ep-g a.o-av{background:#FEF3C7;color:#92400E;border-left:6px solid #D97706}
+#rel{display:flex;gap:6px}#rel .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;margin:0;padding:10px 4px;font-size:13px;font-weight:400;white-space:nowrap}#rel svg{width:16px;height:16px;flex:none}
+.mc{margin:8px 0;padding:12px;border-radius:12px;border:2px solid;text-align:left}.mc b,.mc span,.mc small{display:block}.mc span{font-size:17px;font-weight:700}.mc.av1{background:#FEF3C7;border-color:#D97706;color:#92400E}.mc.na1{background:#DBEAFE;border-color:#2563EB;color:#1E40AF}.mc.ok{background:var(--gl);border-color:var(--g);color:var(--gd)}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -188,7 +192,8 @@ function stats(F){const c=F.filter(f=>f.chamadoEm&&f.status!='ausente').sort((a,
  for(let i=1;i<c.length;i++){const d=c[i].chamadoEm-c[i-1].chamadoEm;if(d<7200000)g.push(d)}
  return{espera:av(c.map(f=>f.chamadoEm-(f.entrou||f.criado)).filter(d=>d<432e5)),carga:av(g)}}
 const diaDe=ms=>new Date(ms).toLocaleDateString('sv-SE'),hoje=()=>diaDe(Date.now()),deHoje=f=>diaDe(f.entrou||f.criado)>=hoje();
-const nm=n=>{const t=String(n||'').trim().split(/\s+/);return t.length>2?t[0]+' '+t[t.length-1]:t.join(' ')};
+const cap=n=>String(n||'').toLocaleLowerCase('pt-BR').replace(/(^|[\s'\/-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('pt-BR')).replace(/ (D[aeo]s?|E)(?= )/g,m=>m.toLowerCase());
+const nm=n=>{const t=cap(n).trim().split(/\s+/);return t.length>2?t[0]+' '+t[t.length-1]:t.join(' ')};
 const CIDADES=['Araçoiaba da Serra','Porto Feliz','Pilar do Sul','Piedade','Salto de Pirapora','Itapetininga','Itu','Salto','STI','PGL'];
 const tk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
 const igual=(a,b)=>{const ta=tk(a.nome),tb=tk(b.nome),pa=norm(a.placa||''),pb=norm(b.placa||''),x=String(a.tel||'').replace(/\D/g,''),y=String(b.tel||'').replace(/\D/g,'');
@@ -246,7 +251,7 @@ async function perfil(t,e){e&&e.preventDefault();t=String(t).replace(/\D/g,'');i
  try{const r=await db.collection('motoristas').doc(t).get();PF=r.exists?r.data():null}catch(x){return alert('Erro de conexão. Tente novamente.')}
  localStorage.tel=t;form(t)}
 function form(t){foto='';const d=PF||{};
- app.innerHTML=topo(d.nome?'Olá, '+esc(d.nome.split(' ')[0]):'Primeiro acesso',d.nome?'Confirme o veículo de hoje':'Complete seu cadastro',d.nome?avt(d):'')+
+ app.innerHTML=topo(d.nome?'Olá, '+esc(cap(d.nome).split(' ')[0]):'Primeiro acesso',d.nome?'Confirme o veículo de hoje':'Complete seu cadastro',d.nome?avt(d):'')+
  `<form class="pad" onsubmit="enviar(event,'${t}')">${d.nome?'':`<label>Nome completo</label><input id="n" required onchange="preenche()">`}
  <label>${d.nome?'Trocar foto (opcional)':'Foto do motorista (opcional)'}</label><label class="up">${IC.cam}<span id="fn">Tirar ou escolher foto</span><input type="file" accept="image/*" capture="user" onchange="pic(this)"></label><img id="pv" class="av" style="width:80px;height:80px;display:none;margin:12px 0 0">
  <label>Placa do veículo</label><input id="pl" required maxlength="8" placeholder="ABC1D23 ou ABC-1234" pattern="[A-Za-z]{3}-?[0-9][A-Za-z0-9][0-9]{2}" title="Mercosul (ABC1D23) ou padrão antigo (ABC-1234)" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" value="${esc(d.tipo=='Veículo próprio'||(d.ultimo&&diaDe(d.ultimo)==hoje())?d.placa||'':'')}">
@@ -284,9 +289,10 @@ function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
  const re=setInterval(()=>{if(avisos.c&&Date.now()-avisos.c>=3e5){avisos.c=Date.now();alerta('c')}},10000);unsubs.push(()=>{clearInterval(re);parar()});
  let LS,AVP=null;const dr=s=>{LS=s;
   const F=s.docs.map(d=>({id:d.id,...d.data()})).filter(deHoje),me=F.find(f=>f.id==id);if(avisos.c&&(!me||me.status!='chamado')){parar();avisos.c=0}if(me&&['espera','chamado'].includes(me.status))wake();
-  const qt=(t,n)=>t?t+' pacote'+(t>1?'s':'')+(n<t?' ('+n+' pendente'+(n>1?'s':'')+')':''):'nenhum';
-  const infoRota=()=>AVP&&AVP.dia==hoje()&&AVP.r?`<div class="kv">Rota<b>${esc(AVP.r)}</b></div><div class="kv">Alto valor<b>${qt(AVP.t,AVP.n)}</b></div><div class="kv">NA<b>${qt(AVP.tn,AVP.nn)}</b></div>${AVP.n||AVP.nn?'<p class="sub" style="color:#B45309;font-weight:600">Recolha seus pacotes com o conferente antes de finalizar.</p>':''}`:'';
-  const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc((P.nome||'').split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">${ic('back')}Início</a>`;
+  const card=(t,n,titulo,c)=>{if(!t)return'';const e=t-n,pl=x=>x+' pacote'+(x>1?'s':'');return`<div class="mc ${n?c:'ok'}"><b>${titulo}</b><span>${n?'Você tem '+pl(n)+' a receber':'✓ '+pl(e)+' já entregue'+(e>1?'s':'')}</span>${n&&e?`<small>✓ ${pl(e)} já entregue${e>1?'s':''}</small>`:''}</div>`};
+  const infoRota=()=>{const v=AVP&&AVP.dia==hoje()?AVP:null;if(!v||!v.r)return'<p class="sub">Rota ainda não informada. Confirme com o conferente se há pacotes de alto valor ou NAs.</p>';
+   return`<div class="kv">Rota<b>${esc(v.r)}</b></div>${card(v.t||0,v.n||0,'ALTO VALOR','av1')}${card(v.tn||0,v.nn||0,'NAs','na1')}${v.t||v.tn?'':'<p class="sub">Nenhum pacote de alto valor ou NA para sua rota.</p>'}${v.n||v.nn?'<p class="sub" style="font-weight:700">Recolha com o conferente antes de finalizar.</p>':''}`};
+  const wrap=b=>app.innerHTML=`<div class="top"><div><h1>Olá, ${esc(cap(P.nome).split(' ')[0])}</h1><small>${esc(P.placa)} · ${esc(P.tipo)}</small></div>${avt(P)}</div><div class="pad" style="flex:1">${b}</div><a class="lk" href="#/">${ic('back')}Início</a>`;
   if(!me||['saiu','finalizado','ausente'].includes(me.status)){wrap(`<div class="bell m">${IC.ok}</div><div class="lbl m">${me?(me.status=='ausente'?'CHAMADA NÃO ATENDIDA':'ATENDIMENTO CONCLUÍDO'):'VOCÊ SAIU DA FILA'}</div><br><button class="btn w" onclick="delete localStorage.meuId;cliente()">Entrar na fila novamente</button>`);return}
   if(me.status=='chamado'){if(!avisos.c){avisos.c=Date.now();alerta('c')}
    wrap(`<div class="bell">${IC.bell}</div><div class="lbl">VOCÊ FOI CHAMADO</div><div class="pos" style="font-size:30px;margin:12px 0 20px">${me.doca?'Dirija-se à doca '+me.doca:'Dirija-se ao pátio'}</div>${infoRota()}<div class="kv">Chamado às<b>${hhmm(me.chamadoEm)}</b></div><br><button class="btn w" onclick="chegada('${id}')">${ic('ok')}Confirmar Chegada</button><p class="sub" style="font-size:12px">Confirme quando estiver no pátio</p>`);return}
@@ -294,7 +300,7 @@ function fila(id){const P=JSON.parse(localStorage.perfil||'{}');
   avisos.c=0;const ahead=F.filter(f=>f.status=='espera'&&f.criado<me.criado).length,est=(ahead+1)*(stats(F).carga||600000);
   if(ahead==0&&!avisos.n){avisos.n=1;alerta('p')}
   wrap(`<div class="bell m">${IC.bell}</div><div class="lbl m">VOCÊ ESTÁ NA FILA</div><div class="pos">#${ahead+1}</div><div class="sub">Posição na fila</div><div class="pill">${ic('clock')}Tempo estimado de espera: <b>${fmt(est)}</b></div><div class="kv">Entrou na fila às<b>${hhmm(me.entrou||me.criado)}</b></div><br><button class="btn o" onclick="sair('${id}')">Sair da fila</button>${window.Notification&&Notification.permission!='granted'?'<button class="btn k w" style="margin-top:14px" onclick="Notification.requestPermission().then(()=>this.remove())">'+ic('bell')+'Ativar notificações</button>':''}<p class="sub" style="font-size:12px">Mantenha o app aberto: a tela fica ligada enquanto você espera e o aviso toca com som e vibração.</p>`)};
- unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(dr));unsubs.push(db.collection('avPub').doc(id).onSnapshot(x=>{AVP=x.exists?x.data():null;LS&&dr(LS)},()=>{}))}
+ unsubs.push(db.collection('fila').orderBy('criado').onSnapshot(dr));unsubs.push(db.collection('avPub').doc(id).onSnapshot(x=>{AVP=x.exists?x.data():null;LS&&dr(LS)},x=>console.warn('avPub',x)))}
 function sair(id){if(confirm('Sair da fila?'))db.collection('fila').doc(id).update({status:'saiu'})}
 async function finalizar(id){let av=0,na=0;try{const x=(await db.collection('avPub').doc(id).get()).data();if(x&&x.dia==hoje()){av=x.n||0;na=x.nn||0}}catch(e){}
  if(!confirm((av||na?'Atenção: ainda restam '+[av?av+' pacote(s) de alto valor':'',na?na+' pacote(s) NA':''].filter(Boolean).join(' e ')+' da sua rota. Procure o conferente antes de finalizar.\n\n':'')+'Finalizar o carregamento?'))return;db.collection('fila').doc(id).update({status:'finalizado',fimEm:Date.now()}).then(()=>{delete localStorage.meuId;location.hash='#/'}).catch(()=>alert('Não foi possível finalizar.'))}
@@ -337,8 +343,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
  const pub={};
  const pubAV={};
- function publica(){if(ld.f&&ld.e&&ld.r&&ld.v)F.filter(f=>deHoje(f)&&['chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(!e)return;const c=RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),L=AV.filter(p=>p.dia==hoje()&&c.includes(p.rota)),A=L.filter(p=>!p.na),N=L.filter(p=>p.na),v={n:A.filter(p=>!p.entregue).length,t:A.length,nn:N.filter(p=>!p.entregue).length,tn:N.length,r:c.join(', '),dia:hoje()},j=JSON.stringify(v);
-   if(pubAV[f.id]!==j){pubAV[f.id]=j;db.collection('avPub').doc(f.id).set(v).catch(()=>delete pubAV[f.id])}});
+ function publica(){if(ld.f&&ld.e&&ld.r&&ld.v)F.filter(f=>deHoje(f)&&['chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(!e)return;const c=[...new Set([...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])])],L=AV.filter(p=>p.dia==hoje()&&c.includes(p.rota)),A=L.filter(p=>!p.na),N=L.filter(p=>p.na),v={n:A.filter(p=>!p.entregue).length,t:A.length,nn:N.filter(p=>!p.entregue).length,tn:N.length,r:c.join(', '),dia:hoje()},j=JSON.stringify(v);
+   if(pubAV[f.id]!==j){pubAV[f.id]=j;db.collection('avPub').doc(f.id).set(v).catch(x=>{delete pubAV[f.id];console.warn(x);if(!window.avisouPub){window.avisouPub=1;alert('O aviso de rota não chegou ao motorista (avPub: '+(x.code||x.message)+'). Verifique as regras do Firestore.')}})}});
   if(!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
   [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
  function chk(){if(!ld.f||!ld.d||!ld.e)return;
@@ -381,7 +387,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const rr=id=>db.collection('rotas').doc(id),rts=id=>RT.filter(r=>(r.motoristas||[]).includes(id)).map(r=>r.codigo).join(', ');
  const hvTag=e=>{if(!e)return'';const c=RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),d=hoje(),T=AV.filter(p=>p.dia==d&&c.includes(p.rota));return[[T.filter(p=>!p.na),'de alto valor'],[T.filter(p=>p.na),'NA']].map(([L,nome])=>{const n=L.filter(p=>!p.entregue).length;return L.length?`<div class="hv${n?'':' ok'}${nome=='NA'?' na':''}"><i></i>${L.length} pacote${L.length>1?'s':''} ${nome}${!n?' · entregue'+(L.length>1?'s':''):n<L.length?' · '+n+' pendente'+(n>1?'s':''):''}</div>`:''}).join('')};
  const nomes=c=>{const r=RT.find(x=>x.codigo==c);return r?(r.motoristas||[]).map(i=>nm((E.find(e=>e.id==i)||{}).nome)).filter(Boolean).join(' / '):''};
- const nomesP=p=>p.dia==hoje()?nomes(p.rota):p.mot||'';
+ const nomesP=p=>p.dia==hoje()?nomes(p.rota):cap(p.mot);
  const lista=()=>[...RT.filter(r=>!CIDADES.includes(r.codigo)),...CIDADES.map(c=>RT.find(r=>r.codigo==c)||{id:key(c),codigo:c,fixa:1})].sort((a,b)=>a.codigo.localeCompare(b.codigo,'pt',{numeric:true,sensitivity:'base'}));
  const poeRota=(c,eid)=>[rr(key(c)),{codigo:c,dia:hoje(),...(eid?{motoristas:FV.arrayUnion(eid)}:{})},{merge:true}];
  window.marca=(c,eid,el)=>{if(!el.checked)return rr(key(c)).update({motoristas:FV.arrayRemove(eid)});
@@ -445,19 +451,19 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    <label style="margin-top:12px"><span id="lb"></span> <a id="dg" onclick="digitar()" style="float:right;font-weight:400;text-decoration:underline;cursor:pointer">digitar manualmente</a></label><input id="sc" inputmode="none" autocomplete="off" autocapitalize="characters" placeholder="Bipe o TBR" onkeydown="if(event.key=='Enter'){event.preventDefault();bip(this)}"><div id="sm" class="sub" style="min-height:22px;margin:6px 0 0"></div></div>
    <div id="pd" class="ep-pd"></div>
    <details class="ep-op"><summary id="os"></summary><label>Data</label><input type="date" id="dv" value="${dv}" onchange="dvSet(this.value)">${av2?`<label>Responsável</label><input value="${esc(av2)}" readonly>`:`<label>Responsável (opcional)</label><input value="${esc(localStorage.resp||'')}" placeholder="Nome de quem está conferindo" oninput="respSet(this.value)"><a onclick="segundoOp()">Atribuir a um segundo operador</a>`}
-   <div class="sec-row" id="rel"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button></div>${av2?'':'<a class="ep-del" onclick="limpaAV()">Limpar esta data (alto valor e NAs)</a>'}</details></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
+   <div class="sec-row" id="rel"><button class="btn t" onclick="imprimir()">${ic('print')}Imprimir</button><button class="btn t" onclick="xlsxAV()">${ic('down')}Planilha</button>${av2?'':`<button class="btn t ep-del" onclick="limpaAV()">${IC.trash}Limpar dados</button>`}</div></details></div><div id="vl"></div>`;setTimeout(()=>$('#sc')&&$('#sc').focus(),50)}
   const s=$('#rd'),o=rotaOpts();if(s.dataset.o!=o){s.dataset.o=o;s.innerHTML=o}s.value=rd;if($('#dv').value!=dv)$('#dv').value=dv;
   const tot=linhasAV(),L=tot.filter(p=>!!p.na==na),pend=x=>tot.filter(p=>!!p.na==x&&!p.entregue).length,semRota=L.filter(p=>!p.rota).length;
   [['Alto valor','com assinatura'],['NAs','sem assinatura']].forEach(([t,sub],k)=>{const bt=$('#m'+k),n=pend(!!k),on=!!k==na;bt.innerHTML=`<b>${t}${n?` <em>${n}</em>`:''}</b><small>${sub}</small>`;bt.className=on?'on':'';bt.setAttribute('aria-selected',on)});
-  $('.bipb').classList.toggle('na',na);$('#lb').textContent=na?'Bipar NA (roteirização manual)':'Bipar alto valor';$('#rel').style.display=na?'none':'';
+  $('.bipb').classList.toggle('na',na);$('#lb').textContent=na?'Bipar NA (roteirização manual)':'Bipar alto valor';document.querySelectorAll('#rel button:not(.ep-del)').forEach(x=>x.style.display=na?'none':'');
   $('#os').innerHTML=(dv==hoje()?'Hoje':'<b class="ep-al">Data '+dBR()+'</b>')+' · data, responsável e '+(na?'opções':'relatórios');
   const np=pend(na);$('#pd').innerHTML=L.length?`<b>${np?np+(na?' aguardando entrega':' aguardando assinatura'):'Nenhuma pendência'}</b><span>${L.length} bipado${L.length>1?'s':''}${semRota?` · <b class="ep-al">${semRota} sem rota definida</b>`:''}</span>`:'';
   const G=[];L.forEach(p=>{const l=G[G.length-1],r=p.rota||'';l&&l.r==r?l.p.push(p):G.push({r,p:[p]})});
   $('#vl').innerHTML=G.map(g=>{const n=g.p.filter(p=>!p.entregue).length,ok=!n,outro=g.r?tot.filter(p=>p.rota==g.r&&!!p.na!=na&&!p.entregue).length:0,R=esc(g.r);
-   return`<section class="ep-g"><header><div><b>${g.r?'Rota '+R:'Sem rota definida'}</b><small>${g.r?esc(nomesP(g.p[0]))||'sem motorista':'Escolha a rota de cada pacote'} · ${g.p.length} pacote${g.p.length>1?'s':''}</small></div>${g.r?`<span class="ep-st${ok?' ok':''}">${ok?(na?'✓ Entregue':'✓ Recebimento assinado'):(na?'Aguardando entrega':'Aguardando assinatura')}</span>`:''}</header>
+   return`<section class="ep-g"><header><div><b>${g.r?'Rota '+R:'Sem rota definida'}</b><small>${g.r?esc(nomesP(g.p[0]))||'sem motorista':'Escolha a rota de cada pacote'} · ${g.p.length} pacote${g.p.length>1?'s':''}</small></div>${g.r?`<button class="ep-st${ok?' ok':''}" onclick="entrega('${R}',${!ok},${na})">${ok?(na?'✓ Entregue':'✓ Assinado'):(na?'○ Aguardando entrega':'○ Aguardando assinatura')}</button>`:''}</header>
    ${g.p.map(p=>`<div class="ep-p"><code>${esc(p.tbr)}</code><select aria-label="Rota do pacote" data-v="${esc(p.rota||'')}" onchange="pkRota('${p.id}',this)">${o}</select><button class="btn x sm" onclick="pkDel('${p.id}')" aria-label="Remover">${ic('x')}</button></div>`).join('')}
-   ${outro?`<a class="ep-ou" onclick="modoBip(${!na})">Esta rota também tem ${outro} ${na?'de alto valor':'NA'} pendente${outro>1?'s':''} ›</a>`:''}
-   ${!g.r?'':ok?`<a class="ep-un" onclick="entrega('${R}',false,${na})">Desfazer</a>`:`<button class="ep-ac" onclick="entrega('${R}',true,${na})">${na?'Registrar entrega':'Coletar assinatura'}</button>`}</section>`}).join('')||`<p class="mt" style="padding:30px">Nenhum ${na?'NA':'pacote de alto valor'} bipado nesta data.</p>`;
+   ${outro?`<a class="ep-ou ${na?'o-av':'o-na'}" onclick="modoBip(${!na})"><span>Também tem <b>${outro} ${na?'de ALTO VALOR':'NA'}</b> pendente${outro>1?'s':''}</span><b>Ver ›</b></a>`:''}
+   </section>`}).join('')||`<p class="mt" style="padding:30px">Nenhum ${na?'NA':'pacote de alto valor'} bipado nesta data.</p>`;
   $('#vl').querySelectorAll('select[data-v]').forEach(x=>x.value=x.dataset.v)}
  window.importar=async inp=>{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),ops=[];let n=0;
   const k=(r,re)=>{const x=Object.keys(r).find(y=>re.test(y.toLowerCase()));return x?String(r[x]).trim():''};
