@@ -614,7 +614,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const FV=firebase.firestore.FieldValue,up=(id,o)=>db.collection('fila').doc(id).update(o);
  const pub={};
  const pubAV={};
- function publica(){if(ld.f&&ld.e&&ld.r&&ld.v)F.filter(f=>deHoje(f)&&['chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(!e)return;const c=[...new Set([...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])])],L=AV.filter(p=>p.dia==hoje()&&c.includes(p.rota)),A=L.filter(p=>!p.na),N=L.filter(p=>p.na),v={n:A.filter(p=>!p.entregue).length,t:A.length,nn:N.filter(p=>!p.entregue).length,tn:N.length,r:c.join(', '),rs:c.map(r=>{const l=L.filter(p=>p.rota==r),a=l.filter(p=>!p.na),n_=l.filter(p=>p.na);return{c:r,n:a.filter(p=>!p.entregue).length,t:a.length,nn:n_.filter(p=>!p.entregue).length,tn:n_.length,s:comp(r)?1:0}}),dia:hoje()},j=JSON.stringify(v);
+ function publica(){if(ld.f&&ld.e&&ld.r&&ld.v)F.filter(f=>deHoje(f)&&['chamado','chegou'].includes(f.status)).forEach(f=>{const e=esc_(f);if(!e)return;const c=rotasDe(e),L=AV.filter(p=>p.dia==hoje()&&c.includes(p.rota)),A=L.filter(p=>!p.na),N=L.filter(p=>p.na),v={n:A.filter(p=>!p.entregue).length,t:A.length,nn:N.filter(p=>!p.entregue).length,tn:N.length,r:c.join(', '),rs:c.map(r=>{const l=L.filter(p=>p.rota==r),a=l.filter(p=>!p.na),n_=l.filter(p=>p.na);return{c:r,n:a.filter(p=>!p.entregue).length,t:a.length,nn:n_.filter(p=>!p.entregue).length,tn:n_.length,s:comp(r)?1:0}}),dia:hoje()},j=JSON.stringify(v);
    if(pubAV[f.id]!==j){pubAV[f.id]=j;db.collection('avPub').doc(f.id).set(v).catch(x=>{delete pubAV[f.id];console.warn(x);if(!window.avisouPub){window.avisouPub=1;alert('O aviso de rota não chegou ao motorista (avPub: '+(x.code||x.message)+'). Verifique as regras do Firestore.')}})}});
   if(!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
   [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
@@ -660,7 +660,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  const rr=id=>db.collection('rotas').doc(id),rts=id=>RT.filter(r=>(r.motoristas||[]).includes(id)).map(r=>r.codigo).join(', ');
  const comp=c=>{const r=RT.find(x=>x.codigo==c);return!!r&&(r.motoristas||[]).length>1};
  const CP='<i class="cmp" title="Rota compartilhada" aria-label="Rota compartilhada">⇄</i>';
- const rotasDe=e=>[...new Set([...RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo),...(/^(CX|MX)\d+$/.test(e.gaiola||'')?[e.gaiola]:[])])];
+ const rotasDe=e=>{const g=e.gaiola||'',own=RT.filter(r=>(r.motoristas||[]).includes(e.id)).map(r=>r.codigo);return[...new Set(/^(CX|MX)\d+$/.test(g)&&!RT.some(r=>r.codigo==g)?[...own,g]:own)]};
  const avE=e=>{const f=naFila(e);return{nome:e.nome,foto:(f&&D[f.id]&&D[f.id].foto)||(M[e.tel]||{}).foto}};
  const hvTag=e=>{if(!e)return'';const c=rotasDe(e),d=hoje(),T=AV.filter(p=>p.dia==d&&c.includes(p.rota)),multi=c.length>1;
   const st=(n,q)=>(n?`<em class="pe">${n<q?n+' ':''}Pendente${n>1?'s':''}</em>`:'')+(n&&n<q?' · ':'')+(n<q?`<em class="en">✓ ${n?(q-n)+' ':''}Entregue${q-n>1?'s':''}</em>`:'');
@@ -770,7 +770,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   ev.target.closest('.md').remove();await b.commit()};
  const tagE=e=>rts(e.id)||(/^(CX|MX)\d+$/.test(e.gaiola)?'':e.gaiola),naFila=e=>[...F].reverse().find(f=>deHoje(f)&&f.status!='saiu'&&(esc_(f)||{}).id==e.id);
  window.delEsc=id=>confirm('Remover da escala?')&&db.collection('escalados').doc(id).delete();
- const rotaTxt=e=>{if(!e)return'';const c=rotasDe(e);return c.length?c.map(x=>esc(x)+(comp(x)?' '+CP:'')).join(', '):esc(e.gaiola||'')};
+ const rotaTxt=e=>{if(!e)return'';const c=rotasDe(e);return c.length?c.map(x=>esc(x)+(comp(x)?' '+CP:'')).join(', '):/^(CX|MX)\d+$/.test(e.gaiola||'')?'':esc(e.gaiola||'')};
  const row=f=>{const d=D[f.id]||{},e=esc_(f),late=tb=='c'&&Date.now()-f.chamadoEm>=LIM*6e4,id=f.id;
   const wa=telD(d.tel)?`<a class="btn t sm" target="_blank" rel="noopener" href="https://wa.me/${telD(d.tel).length<=11?'55':''}${telD(d.tel)}?text=${encodeURIComponent('Sua vez, dirija-se ao pátio')}">${ic('chat')}WhatsApp</a>`:'';
   const tx=(fn,l)=>`<button class="btn t sm" onclick="${fn}(${U(id)})">${l}</button>`,pr=(fn,l)=>`<button class="btn k" style="padding:5px 12px;font-size:13px" onclick="${fn}(${U(id)})">${l}</button>`;
