@@ -210,7 +210,7 @@ button.tag.ok{background:var(--gl)}
 .bipb label{margin-top:0;color:var(--gd);font-weight:700}
 .bipb #sc{font-size:18px;padding:14px;background:#fff;border:2px solid var(--g)}
 .hr{display:flex;align-items:center;gap:10px}
-.gear{width:36px;height:36px;border-radius:50%;border:1px solid var(--b);background:#fff;color:var(--t);display:grid;place-items:center;cursor:pointer;padding:0}
+.gear{width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--t);display:grid;place-items:center;cursor:pointer;padding:0}
 .gear svg{width:19px;height:19px}
 .hm{display:flex;flex-direction:column}
 .hm .hg{flex:none}
@@ -387,7 +387,7 @@ html.offl body:has(#app.t) #app{padding-top:clamp(46px,5vw,60px)}
 .hv em{font-style:normal;white-space:nowrap}
 .hv em.pe{color:#C0392B}
 .hv em.en{color:var(--gd)}
-.ep-p .ep-ed{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid var(--b);border-radius:10px;background:#fff;color:var(--m);cursor:pointer}
+.ep-p .ep-ed{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:10px;background:#fff;color:var(--m);cursor:pointer}
 .ep-ed svg{width:16px;height:16px}
 .md select{width:100%}
 .cmp{font-style:normal;font-weight:800;color:#2563EB;margin-left:3px;font-size:.95em}
@@ -397,6 +397,7 @@ details.es-card>summary{list-style:none;cursor:pointer}
 details.es-card>summary::-webkit-details-marker{display:none}
 .es-card .es-det{padding:10px 14px 14px;border-bottom:1px solid var(--b);background:#FAFBFA}
 .es-card .es-st{padding:3px 8px}
+.aj-u{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;color:var(--t);overflow-wrap:anywhere;word-break:break-word}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -684,6 +685,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.digitar=()=>{const i=$('#sc'),m=i.inputMode=='none';i.inputMode=m?'text':'none';$('#dg').textContent=m?'ocultar teclado':'digitar manualmente';i.blur();i.focus()};
  window.ajustes=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form class="aj" onsubmit="return false"><h2>Ajustes</h2><p>Gerencie as opções da fila.</p><div class="aj-g"><button type="button" class="aj-i" data-a="h"><i>${svg('<path d="M3 12a9 9 0 109-9 9.700 9.700 0 00-6.700 2.700L3 8M3 3v5h5M12 7v5l4 2"/>')}</i><span>Histórico</span>${svg('<path d="M9 6l6 6-6 6"/>')}</button><button type="button" class="aj-i" data-a="d"><i>${svg('<path d="M3 21V8l9-5 9 5v13M7 21v-9h10v9M7 16h10"/>')}</i><span>Quantidade de docas</span><b>${NDOC}</b>${svg('<path d="M9 6l6 6-6 6"/>')}</button></div><button type="button" class="aj-b aj-r" data-a="l">${IC.trash}Limpar dados do dia</button><button type="button" class="aj-b" data-a="x">Fechar</button></form>`;
   app.appendChild(d);d.onclick=ev=>{const bt=ev.target.closest('[data-a]'),a=bt&&bt.dataset.a;if(ev.target==d||a=='x')d.remove();else if(a=='h'){d.remove();V('h')}else if(a=='l'){d.remove();limpaHoje()}else if(a=='d'){const v=parseInt(prompt('Quantas docas existem?',NDOC),10);if(v>0&&v<=60)db.collection('config').doc('geral').set({docas:v},{merge:true});d.remove()}}};
+ window.conta=()=>{const d=document.createElement('div'),nome=u.displayName||u.email||'Administrador';d.className='md';d.innerHTML=`<form class="aj" onsubmit="return false"><h2>Conta</h2><p>Usuário logado no painel.</p><div class="aj-g"><div class="aj-i aj-u"><i>${esc(nome.slice(0,2).toUpperCase())}</i><span>${esc(nome)}</span></div></div><button type="button" class="aj-b aj-r" data-a="s">Sair</button><button type="button" class="aj-b" data-a="x">Fechar</button></form>`;
+  app.appendChild(d);d.onclick=ev=>{const bt=ev.target.closest('[data-a]'),a=bt&&bt.dataset.a;if(ev.target==d||a=='x')d.remove();else if(a=='s'){d.remove();auth.signOut().then(()=>location.replace('#/'))}}};
  window.limpaHoje=async()=>{if(!confirm('Limpar fila, escala e rotas de hoje? O resumo do dia será salvo no Histórico. Os pacotes de alto valor não são apagados.'))return;limpando=true;
   try{const fl=F.filter(deHoje);if(fl.length)await db.collection('historico').doc(hoje()).set(resumo(fl,hoje(),Ea),{merge:true});
    await delAll([...fl.flatMap(f=>[db.collection('fila').doc(f.id),db.collection('dados').doc(f.id)]),...Ea.map(e=>db.collection('escalados').doc(e.id)),...Ra.map(r=>db.collection('rotas').doc(r.id))]);alert('Dados do dia limpos.')}
@@ -778,10 +781,10 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const dr=[f.doca?'Doca '+esc(f.doca):'',rotaTxt(e)].filter(Boolean).join(' · ');
   return`<div class="row cp${off(f)?' al':''}">${avt({nome:d.nome,foto:d.foto||(M[d.tel]||{}).foto})}<div class="i"><b>${esc(nm(d.nome))}${off(f)?'<span class="tag r">fora da escala</span>':''}</b><small>${sub}</small><small class="cg">${cg}</small>${tb!='a'?hvTag(e):''}${sec?`<div class="sec2">${sec}</div>`:''}</div><div class="ac col">${dr?`<span class="dr">${dr}</span>`:''}${wa}${b}</div></div>`};
  function draw(){const m=$('#m');if(!m)return;
-  const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escala e rotas',E.filter(e=>e.presente).length+' de '+E.length+' presentes · '+lista().length+' rotas'],v:['Entrega de pacotes',(qtd(AV.filter(p=>p.dia==dv))||'0 pacotes')+' · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
-  if(av2)$('#hd').innerHTML=`<div><h1>Entrega de pacotes</h1><small>Operador: ${esc(av2)}</small></div><button class="btn" onclick="fimAV()">Finalizar</button>`;
-  else $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><div class="hr"><button class="gear" onclick="ajustes()" aria-label="Ajustes">${IC.gear}</button><button class="av g" onclick="confirm('Sair do painel?')&&auth.signOut().then(()=>location.replace('#/'))">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button></div>`;
-  if(!av2)$('#nv').innerHTML=['f','e','v'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.box][i]}${['Fila','Escala','Entrega de pacotes'][i]}</a>`).join('');
+  const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escala e rotas',E.filter(e=>e.presente).length+' de '+E.length+' presentes · '+lista().length+' rotas'],v:['OTP &amp; NAs',(qtd(AV.filter(p=>p.dia==dv))||'0 pacotes')+' · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
+  if(av2)$('#hd').innerHTML=`<div><h1>OTP &amp; NAs</h1><small>Operador: ${esc(av2)}</small></div><button class="btn" onclick="fimAV()">Finalizar</button>`;
+  else $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><div class="hr"><button class="gear" onclick="ajustes()" aria-label="Ajustes">${IC.gear}</button><button class="av g" onclick="conta()" aria-label="Conta">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button></div>`;
+  if(!av2)$('#nv').innerHTML=['f','e','v'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.box][i]}${['Fila','Escala','OTP &amp; NAs'][i]}</a>`).join('');
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb],O=W.filter(f=>off(f));
    m.innerHTML=`<div class="statw"><div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b>${v}</b><small>${n}</small></button>`).join('')}</div></div>
    ${(()=>{const T_=F.filter(f=>deHoje(f)&&['espera','chamado','chegou','finalizado'].includes(f.status)),k=T_.filter(f=>f.status=='finalizado').length,p=T_.length?Math.round(k*100/T_.length):0;
