@@ -295,7 +295,7 @@ html.offl body:has(#app.t) #app{padding-top:clamp(46px,5vw,60px)}
 .aj-i b{padding:3px 10px;border-radius:8px;background:#F2F5F3}
 .aj-i>svg{color:var(--m)}
 .aj .aj-b{justify-content:center;margin-top:14px;padding:14px;border:1px solid var(--b);border-radius:12px;background:#F2F5F3}
-.aj .aj-r{justify-content:flex-start;background:#FDF0EF;border-color:#F6D5D1;color:#C0392B}
+.aj .aj-r{justify-content:center;background:#FDF0EF;border-color:#F6D5D1;color:#C0392B}
 .bipb{background:#FEF3C7;border-color:#D97706}
 .bipb label{color:#92400E}
 .bipb #sc{border-color:#D97706}
@@ -397,6 +397,7 @@ details.es-card>summary{list-style:none;cursor:pointer}
 details.es-card>summary::-webkit-details-marker{display:none}
 .es-card .es-det{padding:10px 14px 14px;border-bottom:1px solid var(--b);background:#FAFBFA}
 .es-card .es-st{padding:3px 8px}
+.aj-u small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--m)}
 .aj-u{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;color:var(--t);overflow-wrap:anywhere;word-break:break-word}
 </style></head><body><div id="app"></div><div id="al"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -685,8 +686,9 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  window.digitar=()=>{const i=$('#sc'),m=i.inputMode=='none';i.inputMode=m?'text':'none';$('#dg').textContent=m?'ocultar teclado':'digitar manualmente';i.blur();i.focus()};
  window.ajustes=()=>{const d=document.createElement('div');d.className='md';d.innerHTML=`<form class="aj" onsubmit="return false"><h2>Ajustes</h2><p>Gerencie as opções da fila.</p><div class="aj-g"><button type="button" class="aj-i" data-a="h"><i>${svg('<path d="M3 12a9 9 0 109-9 9.700 9.700 0 00-6.700 2.700L3 8M3 3v5h5M12 7v5l4 2"/>')}</i><span>Histórico</span>${svg('<path d="M9 6l6 6-6 6"/>')}</button><button type="button" class="aj-i" data-a="d"><i>${svg('<path d="M3 21V8l9-5 9 5v13M7 21v-9h10v9M7 16h10"/>')}</i><span>Quantidade de docas</span><b>${NDOC}</b>${svg('<path d="M9 6l6 6-6 6"/>')}</button></div><button type="button" class="aj-b aj-r" data-a="l">${IC.trash}Limpar dados do dia</button><button type="button" class="aj-b" data-a="x">Fechar</button></form>`;
   app.appendChild(d);d.onclick=ev=>{const bt=ev.target.closest('[data-a]'),a=bt&&bt.dataset.a;if(ev.target==d||a=='x')d.remove();else if(a=='h'){d.remove();V('h')}else if(a=='l'){d.remove();limpaHoje()}else if(a=='d'){const v=parseInt(prompt('Quantas docas existem?',NDOC),10);if(v>0&&v<=60)db.collection('config').doc('geral').set({docas:v},{merge:true});d.remove()}}};
- window.conta=()=>{const d=document.createElement('div'),nome=u.displayName||u.email||'Administrador';d.className='md';d.innerHTML=`<form class="aj" onsubmit="return false"><h2>Conta</h2><p>Usuário logado no painel.</p><div class="aj-g"><div class="aj-i aj-u"><i>${esc(nome.slice(0,2).toUpperCase())}</i><span>${esc(nome)}</span></div></div><button type="button" class="aj-b aj-r" data-a="s">Sair</button><button type="button" class="aj-b" data-a="x">Fechar</button></form>`;
-  app.appendChild(d);d.onclick=ev=>{const bt=ev.target.closest('[data-a]'),a=bt&&bt.dataset.a;if(ev.target==d||a=='x')d.remove();else if(a=='s'){d.remove();auth.signOut().then(()=>location.replace('#/'))}}};
+ const nomeU=()=>u.displayName||(u.email||'Administrador').split('@')[0].split(/[._-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' '),iniU=()=>{const w=nomeU().split(' ');return(w.length>1?w[0][0]+w[1][0]:nomeU().slice(0,2)).toUpperCase()};
+ window.conta=()=>{const d=document.createElement('div'),nome=nomeU();d.className='md';d.innerHTML=`<form class="aj" onsubmit="return false"><h2>Conta</h2><p>Usuário logado no painel.</p><div class="aj-g"><div class="aj-i aj-u"><i>${esc(iniU())}</i><span>${esc(nome)}<small>${esc(u.email||'')}</small></span></div></div><button type="button" class="aj-b" data-a="n">Alterar nome</button><button type="button" class="aj-b aj-r" data-a="s">Sair</button><button type="button" class="aj-b" data-a="x">Fechar</button></form>`;
+  app.appendChild(d);d.onclick=ev=>{const bt=ev.target.closest('[data-a]'),a=bt&&bt.dataset.a;if(ev.target==d||a=='x')d.remove();else if(a=='n'){const v=prompt('Seu nome:',u.displayName||'');if(v&&v.trim())u.updateProfile({displayName:v.trim().slice(0,60)}).then(()=>{d.remove();draw();conta()}).catch(()=>alert('Não foi possível salvar o nome.'))}else if(a=='s'){d.remove();auth.signOut().then(()=>location.replace('#/'))}}};
  window.limpaHoje=async()=>{if(!confirm('Limpar fila, escala e rotas de hoje? O resumo do dia será salvo no Histórico. Os pacotes de alto valor não são apagados.'))return;limpando=true;
   try{const fl=F.filter(deHoje);if(fl.length)await db.collection('historico').doc(hoje()).set(resumo(fl,hoje(),Ea),{merge:true});
    await delAll([...fl.flatMap(f=>[db.collection('fila').doc(f.id),db.collection('dados').doc(f.id)]),...Ea.map(e=>db.collection('escalados').doc(e.id)),...Ra.map(r=>db.collection('rotas').doc(r.id))]);alert('Dados do dia limpos.')}
@@ -783,7 +785,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
  function draw(){const m=$('#m');if(!m)return;
   const T={f:['Fila de Motoristas',E.length+' escalados hoje'],e:['Escala e rotas',E.filter(e=>e.presente).length+' de '+E.length+' presentes · '+lista().length+' rotas'],v:['OTP &amp; NAs',(qtd(AV.filter(p=>p.dia==dv))||'0 pacotes')+' · '+dBR()],h:['Histórico',H.length+' dia(s) salvos']}[vw];
   if(av2)$('#hd').innerHTML=`<div><h1>OTP &amp; NAs</h1><small>Operador: ${esc(av2)}</small></div><button class="btn" onclick="fimAV()">Finalizar</button>`;
-  else $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><div class="hr"><button class="gear" onclick="ajustes()" aria-label="Ajustes">${IC.gear}</button><button class="av g" onclick="conta()" aria-label="Conta">${esc((u.email||'AD').slice(0,2).toUpperCase())}</button></div>`;
+  else $('#hd').innerHTML=`<div><h1>${T[0]}</h1><small>${T[1]}</small></div><div class="hr"><button class="gear" onclick="ajustes()" aria-label="Ajustes">${IC.gear}</button><button class="av g" onclick="conta()" aria-label="Conta">${esc(iniU())}</button></div>`;
   if(!av2)$('#nv').innerHTML=['f','e','v'].map((k,i)=>`<a class="${vw==k?'on':''}" onclick="V('${k}')">${[IC.list,IC.clip,IC.box][i]}${['Fila','Escala','OTP &amp; NAs'][i]}</a>`).join('');
   if(vw=='f'){const st=stats(F),W=F.filter(f=>f.status=='espera'),C=F.filter(f=>f.status=='chamado').reverse(),A=F.filter(f=>f.status=='chegou').reverse(),L={w:W,c:C,a:A}[tb],O=W.filter(f=>off(f));
    m.innerHTML=`<div class="statw"><div class="stats">${[['w','Aguardando',W.length],['c','Chamados',C.length],['a','Chegaram',A.length]].map(([k,n,v])=>`<button class="${tb==k?'on':''}" onclick="S('${k}')"><b>${v}</b><small>${n}</small></button>`).join('')}</div></div>
