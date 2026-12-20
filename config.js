@@ -5,5 +5,4 @@ window.FIREBASE_CONFIG = {
   appId: "1:829410940042:web:af10f23b5ef4323abb0973",
   measurementId: "G-9CDMXQ6118"
 };
-// App Check (gratuito, opcional): cole aqui a "site key" do reCAPTCHA v3 e ative o App Check no console.
-window.APPCHECK_SITE_KEY = "";
+window.ROTAS_URL = 'https://script.google.com/macros/s/AKfycbx9u-ueqtG3BrcaSnXvEpVbfqqCryEWr6Ld3Wnr-6T1RRnLA_tSsd-4-zo-F4qQT9xf/exec';
