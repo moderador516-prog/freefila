@@ -353,6 +353,14 @@ html.offl body:has(#app.t) #app{padding-top:clamp(46px,5vw,60px)}
 .clk{cursor:pointer}.clk u{text-underline-offset:2px}
 .row.re{background:#FFF7E6}.re a.btn.t{animation:pls 1.4s infinite}@keyframes pls{50%{box-shadow:0 0 0 5px #25D36640}}
 .dks{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 8px}.dkc{font:inherit;font-size:12px;font-weight:700;min-width:30px;padding:5px 9px;border-radius:12px;border:1.5px solid transparent;background:#F2F5F3;color:var(--m);cursor:pointer}.dkc.lv{background:#fff;border-color:var(--b)}.dkc.nx{background:#E4EEF8;border-color:#8FB0D3;color:#27527F}.dkc.ch{background:#FBF1D9;border-color:#DDB45E;color:#7A5A12}.dkc.oc{background:#E9E1F6;border-color:#B09AD6;color:#4E3A7C}
+.lks{flex-wrap:wrap;gap:6px 12px}.lks a{font-size:13px}
+.pgE{position:fixed;inset:0;z-index:60;background:#F6F7F6;display:flex;flex-direction:column}
+.pgE header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--b)}
+.pgE header b{font-size:17px}.pgE .bk{background:none;border:0;font:inherit;color:var(--gd);font-weight:700;font-size:15px;padding:6px 8px;cursor:pointer}
+.pgE .pgb{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start}.pgE footer{padding:12px 14px;background:#fff;border-top:1px solid var(--b)}
+.er{background:#fff;border:1px solid var(--b);border-radius:12px;padding:12px;display:grid;gap:8px}.er input{width:100%;box-sizing:border-box}
+.er-h{display:flex;justify-content:space-between;align-items:center;font-size:13px}.er-h a{color:var(--gd);text-decoration:underline;cursor:pointer}
+.er-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.er-t{display:flex;align-items:center;gap:8px;font-size:14px}.er-t input{width:auto}
 .dkc{position:relative}.dkc.lt::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#B7791F;border:2px solid #fff}span.dkc{cursor:default}.dkc.au{background:#FBF1D9;color:#7A5A12}
 .com{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#FEF3C7;color:#92400E;font-size:14px;font-weight:600}.com .ic{width:18px;height:18px;flex:none;margin-top:1px}
 #fq{display:none;margin-top:16px;padding:10px 14px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:14px;font-weight:600}
@@ -478,7 +486,7 @@ const IC={back:svg('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
 clip:svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>')};
 const ic=n=>IC[n].replace('<svg ','<svg class="ic" aria-hidden="true" ');
 let db,auth,authReady,unsubs=[],pSub=[],adm=null,ready=false;const clear=()=>{unsubs.forEach(u=>u());unsubs=[]};
-if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);if(window.APPCHECK_SITE_KEY&&firebase.appCheck){try{firebase.appCheck().activate(window.APPCHECK_SITE_KEY,true)}catch(e){console.warn('appcheck',e)}}db=firebase.firestore();auth=firebase.auth();authReady=new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});conexao()}
+if(window.FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){firebase.initializeApp(FIREBASE_CONFIG);if(window.APPCHECK_SITE_KEY&&firebase.appCheck){try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY),true)}catch(e){console.warn('appcheck',e)}}db=firebase.firestore();auth=firebase.auth();authReady=new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});conexao()}
 const msgAnon=()=>'Não foi possível iniciar a sessão.'+(window.ANON_ERR?' ('+window.ANON_ERR+')':'')+' Avise a equipe.';
 const ensureAuth=async()=>{await authReady;if(auth.currentUser)return auth.currentUser;try{return(await auth.signInAnonymously()).user}catch(e){console.error('anon',e);window.ANON_ERR=e&&(e.code||e.message)||'';throw 'ANON'}};
 function conexao(){let ok=Date.now(),off=false;const bar=document.createElement('div');bar.id='net';bar.setAttribute('role','status');document.body.appendChild(bar);
@@ -715,7 +723,10 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   if(!ld.e||!ld.m)return;E.forEach(e=>{const v={nome:e.nome,placa:e.placa||'',dia:e.dia},j=JSON.stringify(v);
   [key(e.nome),e.tel,...Object.keys(M).filter(t=>key(M[t].nome||'')==key(e.nome))].filter(Boolean).forEach(id=>{if(pub[id]!=j){pub[id]=j;db.collection('escalaPub').doc(id).set(v).catch(x=>{delete pub[id];console.warn(x)})}})})}
  function chk(){if(!ld.f||!ld.d||!ld.e)return;
-  F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)).forEach(f=>{const e=esc_(f);if(e&&norm(e.placa)!=norm(D[f.id].placa))db.collection('escalados').doc(e.id).update({placa:D[f.id].placa});if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}
+  const ativos=F.filter(f=>['espera','chamado','chegou','finalizado'].includes(f.status)&&deHoje(f)),ult=new Map();
+  ativos.forEach(f=>{const e=esc_(f);if(!e)return;const o=ult.get(e.id);if(!o||(f.entrou||f.criado)>(o.f.entrou||o.f.criado))ult.set(e.id,{f,e})});
+  ult.forEach(({f,e})=>{const pl=D[f.id].placa;if(norm(e.placa)!=norm(pl)&&auto['pl'+e.id]!==norm(pl)){auto['pl'+e.id]=norm(pl);db.collection('escalados').doc(e.id).update({placa:pl}).catch(()=>delete auto['pl'+e.id])}});   // só a entrada MAIS RECENTE do motorista define a placa
+  ativos.forEach(f=>{const e=esc_(f);if(e&&!e.presente&&!auto[e.id]){auto[e.id]=1;window.checkin(e.id,true)}
    const d=D[f.id];if(!e&&d&&d.nome&&!auto['n'+f.id]){auto['n'+f.id]=1;db.collection('escalados').doc('q'+f.id).set({nome:d.nome,placa:d.placa||'',gaiola:'',presente:true,presenteEm:f.entrou||f.criado,dia:hoje(),extra:true}).catch(()=>delete auto['n'+f.id])}});
   if(ld.r)E.filter(a=>a.extra&&!auto['m'+a.id]).forEach(a=>{const b=E.find(x=>x.id!=a.id&&!x.extra&&igual(a,x));if(!b)return;auto['m'+a.id]=1;const w=db.batch();
    RT.filter(r=>(r.motoristas||[]).includes(a.id)).forEach(r=>{w.update(rr(r.id),{motoristas:FV.arrayRemove(a.id)});w.update(rr(r.id),{motoristas:FV.arrayUnion(b.id)})});
@@ -956,6 +967,28 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   if(!nome||!placa)return;const ex=E.find(e=>igual(e,{nome,placa})),ref=ex?db.collection('escalados').doc(ex.id):db.collection('escalados').doc(),b=db.batch();
   if(ex)b.update(ref,{placa,extra:false,...(g?{gaiola:g}:{})});else b.set(ref,{nome,placa,gaiola:g,presente:false,dia:hoje()});if(/^(CX|MX)\d+$/.test(g))b.set(...poeRota(g,ref.id));
   ev.target.closest('.md').remove();await b.commit()};
+ const LSM=()=>{try{return JSON.parse(localStorage.placaModelo||'{}')}catch(x){return{}}};
+ window.escLinha=()=>{const pg=$('.pgE .pgb');if(!pg)return;const n=pg.querySelectorAll('.er').length+1,d=document.createElement('div');d.className='er';
+  d.innerHTML=`<div class="er-h"><b>Motorista ${n}</b><a onclick="this.closest('.er').remove();escCont()">remover</a></div><input class="en" list="esn" placeholder="Nome do motorista" autocomplete="off" oninput="escNome(this)"><div class="er-g"><input class="ep" placeholder="Placa" maxlength="8" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" oninput="escPlaca(this)"><input class="em" list="esm" placeholder="Modelo do veículo" autocomplete="off"></div><input class="eg" list="esr" placeholder="Rota: CX12, MX3 ou cidade" autocomplete="off"><label class="er-t"><input type="checkbox" class="et">Terceirizado</label>`;
+  pg.insertBefore(d,$('#esAdd'));if(n>1)d.querySelector('.en').focus()};
+ window.escNome=i=>{const r=i.closest('.er'),pl=conhecidos().get(i.value.trim());if(pl&&!r.querySelector('.ep').value){const e=r.querySelector('.ep');e.value=pl;escPlaca(e)}escCont()};
+ window.escPlaca=i=>{i.value=i.value.toUpperCase();const r=i.closest('.er'),m=LSM()[norm(i.value)];if(m&&!r.querySelector('.em').value)r.querySelector('.em').value=m;escCont()};
+ window.escCont=()=>{const n=[...document.querySelectorAll('.pgE .er')].filter(r=>r.querySelector('.en').value.trim()&&r.querySelector('.ep').value.trim()).length,b=$('#esSave');if(b)b.textContent=n?'Salvar escala ('+n+')':'Salvar escala'};
+ window.escVolta=()=>{const sujo=[...document.querySelectorAll('.pgE .er')].some(r=>r.querySelector('.en').value.trim()||r.querySelector('.ep').value.trim());if(!sujo||confirm('Descartar o que foi digitado?'))$('.pgE').remove()};
+ window.criaEscala=()=>{if($('.pgE'))return;const pg=document.createElement('div');pg.className='pgE';const mods=[...new Set(Object.values(LSM()))].sort();
+  pg.innerHTML=`<header><button type="button" class="bk" onclick="escVolta()">‹ Voltar</button><b>Criar escala</b></header><div class="pgb" oninput="escCont()"><p class="sub" style="margin:0">Escala de hoje (${hoje().split('-').reverse().join('/')}). Uma linha por motorista. Rota: só o número vale CX; ou escreva a cidade. Mais de uma rota: separe por vírgula.</p><button type="button" class="btn t" id="esAdd" onclick="escLinha()">+ Adicionar motorista</button></div><footer><button type="button" class="btn w" id="esSave" onclick="salvaEscala()">Salvar escala</button></footer><datalist id="esn">${[...conhecidos().keys()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="esm">${mods.map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="esr">${[...RT.map(r=>r.codigo),...CIDADES].filter((v,i,a)=>a.indexOf(v)==i).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+  app.appendChild(pg);escLinha();$('.pgE .en').focus()};
+ window.salvaEscala=async()=>{const bt=$('#esSave');if(bt.disabled)return;const ops=[],pm=LSM();let n=0,erro='';const vistos=new Set();
+  for(const r of document.querySelectorAll('.pgE .er')){const nome=r.querySelector('.en').value.trim().replace(/\s+/g,' '),placa=r.querySelector('.ep').value.trim().toUpperCase(),modelo=r.querySelector('.em').value.trim().slice(0,40),terc=r.querySelector('.et').checked,rotas=[...new Set(r.querySelector('.eg').value.split(/[,;\/]+/).map(x=>x.trim()).filter(Boolean).map(cod))];
+   if(!nome&&!placa&&!modelo&&!rotas.length)continue;if(!nome||!placa){erro='Preencha nome e placa em todas as linhas.';break}if(norm(placa).length<7){erro='Placa "'+placa+'" parece incompleta.';break}
+   const dup=norm(nome)+'|'+norm(placa);if(vistos.has(dup)){erro=nome+' ('+placa+') aparece duas vezes.';break}vistos.add(dup);
+   const ex=E.find(e=>igual(e,{nome,placa})),ref=ex?db.collection('escalados').doc(ex.id):db.collection('escalados').doc(),g=rotas.find(c=>/^(CX|MX)\d+$/.test(c))||'';
+   ops.push([ref,ex?{placa,modelo,terc,extra:false,...(g?{gaiola:g}:{})}:{nome,placa,modelo,terc,gaiola:g,presente:false,dia:hoje(),tel:'',extra:false},{merge:true}]);rotas.forEach(c=>ops.push(poeRota(c,ref.id)));
+   if(modelo)pm[norm(placa)]=modelo;n++}
+  if(erro)return alert(erro);if(!n)return alert('Preencha pelo menos um motorista.');bt.disabled=true;bt.textContent='Salvando…';
+  try{for(let i=0;i<ops.length;i+=450){const b=db.batch();ops.slice(i,i+450).forEach(o=>b.set(...o));await b.commit()}
+   try{localStorage.placaModelo=JSON.stringify(Object.fromEntries(Object.entries(pm).slice(-300)))}catch(x){}lg('Criou escala',hoje(),n+' motorista(s)');$('.pgE').remove();alert(n+' motorista(s) na escala de hoje.')}
+  catch(x){bt.disabled=false;bt.textContent='Salvar escala';alert('Não foi possível salvar a escala. Tente de novo.')}};
  const tagE=e=>rts(e.id)||(/^(CX|MX)\d+$/.test(e.gaiola)?'':e.gaiola),naFila=e=>[...F].reverse().find(f=>deHoje(f)&&f.status!='saiu'&&(esc_(f)||{}).id==e.id);
  window.delEsc=id=>confirm('Remover da escala?')&&db.collection('escalados').doc(id).delete();
  const rotaTxt=e=>{if(!e)return'';const c=rotasDe(e);return c.length?c.map(x=>esc(x)+(comp(x)?' '+CP:'')).join(', '):/^(CX|MX)\d+$/.test(e.gaiola||'')?'':esc(e.gaiola||'')};
@@ -986,8 +1019,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    `}
   else if(vw=='v')drawV();
   else{if(!$('#q'))m.innerHTML=`<div class="pad" style="padding-bottom:8px"><div id="sum" class="mt" style="padding:0 0 8px"></div>
-   <div class="lks"><a onclick="novoMot()">adicionar motorista</a><a onclick="novaRota()">adicionar rota</a></div>
-   <div class="add"><label class="btn o imp">${IC.up}Importar escala<input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)" hidden></label><button class="btn o imp" onclick="syncRotas()">Atualizar rotas</button></div>
+   <div class="lks"><a onclick="novoMot()">adicionar motorista</a><a onclick="novaRota()">adicionar rota</a><a onclick="$('#impf').click()">importar escala</a><input id="impf" type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)" hidden></div>
+   <div class="add"><button class="btn o imp" onclick="criaEscala()">Criar escala</button><button class="btn o imp" onclick="syncRotas()">Atualizar rotas</button></div>
    <input id="q" placeholder="Buscar nome, placa ou CX" value="${esc(busca)}" oninput="busca(this.value)" style="margin-top:8px"></div><div id="el"></div>`;
    const n=p=>RT.filter(r=>new RegExp('^'+p+'\\d+$').test(r.codigo)).length,q=norm(busca),L=lista(),minhas=e=>L.filter(r=>(r.motoristas||[]).includes(e.id));
    $('#sum').innerHTML=`Hoje (${hoje().split('-').reverse().join('/')}) <b>${n('CX')} CX</b> e <b>${n('MX')} MX</b>`;
@@ -996,12 +1029,12 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    const cheg=e=>{const f=naFila(e);return f?(['chegou','finalizado'].includes(f.status)&&f.chegouEm?f.chegouEm:f.entrou||f.criado):e.presenteEm||0};
    const situ=e=>{const f=naFila(e),x=f&&f.status;return{espera:['Aguardando','es-w'],chamado:['Chamado','es-ch'],chegou:['No pátio','es-p'],finalizado:['Finalizado',''],ausente:['Ausente','es-a']}[x]||(e.presente?['Presente','es-ok']:['Pendente',''])};
    const mot=(e,i)=>{const R_=minhas(e),tags=R_.length?R_.map(r=>r.codigo):[tagE(e)].filter(Boolean),f=naFila(e),[st,cl]=situ(e),t=cheg(e),tipo=f&&D[f.id]?D[f.id].tipo:'';
-    return`<details class="es-card" id="es-${e.id}"${abr=='e'+e.id?' open':''} ontoggle="abre('e'+${U(e.id)},this.open)"><summary class="row cp">${avt(avE(e))}<div class="i"><b>${esc(nm(e.nome))}${tags.map(c=>`<span class="tag">${esc(c)}${comp(c)?' '+CP:''}</span>`).join('')}${e.extra?'<span class="tag r">fora da escala</span>':''}</b><small>${esc(e.placa)}${tipo?' · '+esc(tipo):''}${t?' · '+(f&&['chegou','finalizado'].includes(f.status)?'chegou ':'')+hhmm(t):''}</small>${hvTag(e)}</div><div class="ac col"><span class="es-st ${cl}">${st}</span>${f&&f.doca&&['chamado','chegou'].includes(f.status)?`<span class="dr">Doca ${esc(f.doca)}</span>`:''}</div></summary>
+    return`<details class="es-card" id="es-${e.id}"${abr=='e'+e.id?' open':''} ontoggle="abre('e'+${U(e.id)},this.open)"><summary class="row cp">${avt(avE(e))}<div class="i"><b>${esc(nm(e.nome))}${tags.map(c=>`<span class="tag">${esc(c)}${comp(c)?' '+CP:''}</span>`).join('')}${e.extra?'<span class="tag r">fora da escala</span>':''}${e.terc?'<span class="tag">terceiro</span>':''}</b><small>${esc(e.placa)}${e.modelo?' · '+esc(e.modelo):''}${tipo?' · '+esc(tipo):''}${t?' · '+(f&&['chegou','finalizado'].includes(f.status)?'chegou ':'')+hhmm(t):''}</small>${hvTag(e)}</div><div class="ac col"><span class="es-st ${cl}">${st}</span>${f&&f.doca&&['chamado','chegou'].includes(f.status)?`<span class="dr">Doca ${esc(f.doca)}</span>`:''}</div></summary>
     <div class="es-det">${tipo?`<small>Veículo: ${esc(tipo)}</small>`:''}<div class="es-act">${f?'':`<button class="btn k" onclick="checkinMan(${U(e.id)})">${e.presente?'Colocar na fila':'Check-in'}</button>`}<button class="btn t sm" onclick="delEsc(${U(e.id)})">Remover</button></div><small>Atribuir rotas</small><div class="es-chk">${L.map(r=>box(r.codigo,e.id,(r.motoristas||[]).includes(e.id),r.codigo+(nomes(r.codigo)?' — '+nomes(r.codigo):''))).join('')}</div></div></details>`};
    const livre=r=>`<div class="row"><div class="i"><b>${esc(r.codigo)}</b><small>sem motorista</small></div>
     ${menu('r'+r.id,'Atribuir motoristas',E.map(e=>box(r.codigo,e.id,false,nm(e.nome)+' · '+e.placa)).join('')||'<p class="sub">Adicione um motorista.</p>')}</div>`;
    const ord=e=>(minhas(e)[0]||{}).codigo||e.gaiola||'';
-   const M_=E.filter(e=>!q||norm(e.nome+e.placa+e.gaiola+rts(e.id)).includes(q)).sort((a,b)=>(cheg(a)||Infinity)-(cheg(b)||Infinity)||cmpRota(ord(a),ord(b)));
+   const M_=E.filter(e=>!q||norm(e.nome+e.placa+(e.modelo||'')+e.gaiola+rts(e.id)).includes(q)).sort((a,b)=>(cheg(a)||Infinity)-(cheg(b)||Infinity)||cmpRota(ord(a),ord(b)));
    const S_=L.filter(r=>!E.some(e=>(r.motoristas||[]).includes(e.id))&&(!q||norm(r.codigo).includes(q)));
    $('#el').innerHTML=`${M_.map(mot).join('')||'<p class="mt">Nenhum motorista.</p>'}<div class="gh"><b>Rotas sem motorista</b><small>${S_.length}</small></div>${S_.map(livre).join('')||'<p class="mt">Nenhuma.</p>'}`}}
  draw()}
