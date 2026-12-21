@@ -373,7 +373,8 @@ body .sl.c{animation:none}
 .sg b{font-size:15px}.sg small{display:block;color:var(--m)}.sg em,.pk-i em{font-style:normal;font-size:11px;font-weight:700;color:var(--gd);background:var(--gl);border-radius:6px;padding:2px 6px;white-space:nowrap}
 .er-r{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
 .er.dup{border-color:#E0A800;background:#FFFBEB}.er-w{font-size:12px;color:#92400E;font-weight:600}.er-w:empty{display:none}
-.md form.v,.md form.pk{max-width:420px}.aj .bp{justify-content:center;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--g);color:#fff;font-size:15px}.aj .bp:disabled{opacity:.45;cursor:default}.aj .vm .aj-in{margin-top:6px}.aj label.lb{display:block;font-weight:600;font-size:13px;color:var(--m);margin:12px 0 6px}
+.md form.v,.md form.pk{max-width:420px}.aj .bp{justify-content:center;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--g);color:#fff;font-size:15px}.aj .mt-t{display:flex;gap:6px;margin-top:4px}.aj .mt-t button{flex:1;justify-content:center;padding:9px;border:1px solid var(--b);border-radius:10px;background:#fff;font-size:13px}.aj .mt-t button.on{background:var(--gl);border-color:var(--g);color:var(--gd)}.mr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--b)}.mr:last-child{border:0}.mr .av{width:38px;height:38px;flex:none}.mr-i{flex:1;min-width:0}.mr-i b{display:block;font-size:15px}.mr-i small{display:block;color:var(--m);font-size:12px;overflow-wrap:anywhere}.mr-b{display:flex;gap:6px;flex:none}.aj .mini.sq{width:34px;padding:0}.mr em{font-style:normal;color:var(--gd);font-size:12px}
+.aj .bp:disabled{opacity:.45;cursor:default}.aj .vm .aj-in{margin-top:6px}.aj label.lb{display:block;font-weight:600;font-size:13px;color:var(--m);margin:12px 0 6px}
 .vm{border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin-top:10px}.vm-h{display:flex;align-items:center;gap:8px}.vm-h small{color:var(--m);flex:1}.vm-p{margin:8px 0}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--gl);color:var(--gd);border-radius:8px;padding:5px 8px;font:700 13px Inter,system-ui;margin:0 6px 6px 0}.chip a{cursor:pointer;opacity:.7;padding:0 2px}
 .pk-s{position:relative;margin-top:12px}.pk-s input{padding-right:42px}.pk-s svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--m);pointer-events:none}
@@ -892,12 +893,13 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   md(`<form class="aj" onsubmit="return false"><div class="aj-h"><div><h2>Ajustes</h2><p>Opções da fila.</p></div>${X_}</div><div class="aj-g">${OP?C_:[
    R_('h','<path d="M3 12a9 9 0 109-9 9.700 9.700 0 00-6.700 2.700L3 8M3 3v5h5M12 7v5l4 2"/>','Histórico',''),
    R_('f','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>','Ficha do motorista',''),
+   R_('m','<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.500 1.500-2.500 3-2.500s3 1 3 2.500M15 10h3M15 14h3"/>','Motoristas',Object.keys(M).length||''),
    R_('d','<path d="M3 21V8l9-5 9 5v13M7 21v-9h10v9M7 16h10"/>','Docas',NDOC+(AUTO?' · auto':'')),C_,
    R_('o','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1.500-3.500-4-4"/>','Operadores',OPS.lista.length||''),
    R_('p','<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>','Privacidade',RET?RET+' d':''),
    R_('b','<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>','Backup',ABK?'auto':''),
    R_('g','<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>','Atividades','')].join('')}</div>${OP?'<button type="button" class="aj-b" data-a="q">Sair do modo operador</button>':`<button type="button" class="aj-b aj-r" data-a="l">${IC.trash}Limpar dados do dia</button>`}</form>`,
-  (a,d)=>{d.remove();({h:()=>V('h'),f:fichaLista,d:docasModal,c:comModal,o:opsModal,p:privModal,b:backup,g:logModal,l:limpaHoje,q:sairOp})[a]()})};
+  (a,d)=>{d.remove();({h:()=>V('h'),f:fichaLista,m:motModal,d:docasModal,c:comModal,o:opsModal,p:privModal,b:backup,g:logModal,l:limpaHoje,q:sairOp})[a]()})};
  const nomeU=()=>u.displayName||(u.email||'Administrador').split('@')[0].split(/[._-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' '),iniU=()=>{const w=nomeU().split(' ');return(w.length>1?w[0][0]+w[1][0]:nomeU().slice(0,2)).toUpperCase()};
  window.salvaBase=el=>{const v=el.value.trim().toUpperCase().replace(/[^A-Z0-9 _-]/g,'').slice(0,10),o=baseSig();el.value=v;try{v?localStorage.base=v:delete localStorage.base}catch(e){}if(v!=o)lg('Definiu a base',v||'(vazia)','');const p=el.closest('.md')&&el.closest('.md').querySelector('.aj-h p');if(p)p.textContent=(OP?'Modo operador ativo.':'Usuário logado no painel.')+(v?' · Base '+v:'')};
  window.conta=()=>md(`<form class="aj" onsubmit="return false"><div class="aj-h"><div><h2>Conta</h2><p>${OP?'Modo operador ativo.':'Usuário logado no painel.'}${baseSig()?' · Base '+esc(baseSig()):''}</p></div>${X_}</div><div class="aj-g"><div class="aj-i aj-u"><i>${esc(OP?ini2(OP):iniU())}</i><span>${esc(OP||nomeU())}<small>${OP?'Responsável: '+esc(nomeU()):esc(u.email||'')}</small></span></div><label class="aj-bs"><span>Base</span><input id="bs" maxlength="10" autocapitalize="characters" placeholder="Ex.: SP01" value="${esc(baseSig())}"${OP?' disabled':''} onchange="salvaBase(this)"></label></div>${OP?'<button type="button" class="aj-b" data-a="q">Sair do modo operador</button>':'<div class="aj-row"><button type="button" class="aj-b" data-a="n">Alterar nome</button><button type="button" class="aj-b" data-a="o">Modo operador</button></div><button type="button" class="aj-b aj-r" data-a="s">Sair</button>'}</form>`,
@@ -1115,6 +1117,42 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    try{localStorage.motFreq=JSON.stringify(Object.fromEntries(Object.entries(LF).sort((a,b)=>(b[1].ult||0)-(a[1].ult||0)).slice(0,400)))}catch(x){}
    clearTimeout(escT);try{localStorage.removeItem(RK)}catch(x){}lg('Criou escala',hoje(),n+' motorista(s)');$('.pgE').remove();alert(n+' motorista(s) na escala de hoje.')}
   catch(x){bt.disabled=false;bt.textContent='Salvar escala';alert('Não foi possível salvar a escala. Tente de novo.')}};
+ /* ===== Motoristas: cadastrar, editar, excluir (coleção motoristas, id = telefone) ===== */
+ window.motModal=()=>{if(OP)return alert('Disponível só para o administrador.');let tab='c',q='',edit=null,cur=[];const FT=['Utilitário','Moto','Veículo próprio'],NMK='motoristas';
+  const fmtTel=t=>{t=telD(t);return t.length>=10?t.slice(0,2)+' '+t.slice(2,t.length-4)+'-'+t.slice(-4):t};
+  const cad=()=>Object.entries(M).map(([id,x])=>({id,...x})).filter(x=>x.nome);
+  const bate=(txt,T)=>T.every(t=>txt.includes(t));
+  const freq=()=>new Map(infoMot().map(m=>[key(m.nome),m]));
+  const lista=()=>{const T=tk2(q);if(tab=='c')return cad().filter(x=>bate(tk2(x.nome).join(' ')+' '+telD(x.tel||x.id)+' '+norm(x.placa),T)).sort(ordM);
+   const ck=new Set(cad().map(x=>key(x.nome)));return infoMot().filter(m=>!ck.has(key(m.nome))&&bate(tk2(m.nome).join(' ')+' '+norm(m.placa),T)).sort(ordMot)};
+  const list=()=>{const L=lista(),F=freq(),box=d.querySelector('#ml');if(!box)return;cur=L.slice(0,80);
+   d.querySelectorAll('.mt-t button').forEach(b=>b.classList.toggle('on',b.dataset.a==(tab=='c'?'tc':'ts')));
+   d.querySelector('#mcnt').textContent=cad().length+' cadastrado(s)';
+   box.innerHTML=cur.map((x,k)=>tab=='c'?`<div class="mr">${avt(x)}<div class="mr-i"><b>${esc(cap(x.nome))}${(F.get(key(x.nome))||{n:0}).n>=3?' <em>★</em>':''}</b><small>${esc(fmtTel(x.tel||x.id))}${x.placa?' · '+esc(x.placa):''}${x.tipo?' · '+esc(x.tipo):''}</small><small>${x.ultimo?'último uso em '+diaDe(x.ultimo).split('-').reverse().join('/'):'sem uso registrado'}</small></div><div class="mr-b"><button type="button" class="mini sq" data-a="ed" data-k="${k}" aria-label="Editar">✎</button><button type="button" class="mini x" data-a="dl" data-k="${k}" aria-label="Excluir">✕</button></div></div>`
+    :`<div class="mr">${avt({nome:x.nome})}<div class="mr-i"><b>${esc(cap(x.nome))}${x.n>=3?' <em>★</em>':''}</b><small>${esc(vtxt(x))}</small><small>sem telefone cadastrado</small></div><div class="mr-b"><button type="button" class="mini" data-a="cd" data-k="${k}">Cadastrar</button></div></div>`).join('')
+    +(L.length>80?`<p class="sub" style="padding:12px 16px;margin:0">Mostrando 80 de ${L.length}. Refine a busca.</p>`:'')
+    ||`<p class="sub" style="padding:16px;margin:0">${q?'Nenhum resultado.':tab=='c'?'Nenhum motorista cadastrado ainda.':'Todos os motoristas conhecidos já têm cadastro.'}</p>`};
+  const shell=()=>{edit=null;d.innerHTML=`<form class="aj v" onsubmit="return false"><div class="aj-h"><div><h2>Motoristas</h2><p id="mcnt"></p></div>${X_}</div><div class="mt-t"><button type="button" data-a="tc">Cadastrados</button><button type="button" data-a="ts">Sem cadastro</button></div><div class="pk-s"><input id="mq" type="search" placeholder="Buscar nome, telefone ou placa" autocomplete="off">${LUPA}</div><div class="pk-l" id="ml"></div><button type="button" class="bp" data-a="nv">+ Novo motorista</button></form>`;
+   const i=d.querySelector('#mq');i.value=q;i.oninput=()=>{q=i.value;list()};list()};
+  const formH=(x,novo)=>`<form class="aj v" onsubmit="return false"><div class="aj-h"><div><h2>${novo?'Novo motorista':'Editar motorista'}</h2><p>O telefone identifica o motorista no app dele.</p></div>${X_}</div><label class="lb">Nome completo</label><input id="mn" maxlength="80" autocomplete="off" value="${esc(x.nome?cap(x.nome):'')}"><label class="lb">Telefone (WhatsApp)</label><input id="mt" type="tel" inputmode="numeric" placeholder="16 99999-9999" oninput="mTel(this)" value="${esc(fmtTel(x.tel||x.id||''))}"><label class="lb">Placa (opcional)</label><input id="mp" maxlength="8" list="mpl" placeholder="ABC1D23" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase" value="${esc(x.placa||'')}"><datalist id="mpl">${VEIC.modelos.flatMap(m=>m.placas).map(p=>`<option value="${esc(fp(p))}">`).join('')}</datalist><label class="lb">Tipo de veículo</label><select id="mv">${FT.map(t=>`<option value="${t}"${t==(x.tipo||'Utilitário')?' selected':''}>${t=='Utilitário'?'Utilitário (Frota TDG)':t}</option>`).join('')}</select><button type="button" class="bp" data-a="sv">Salvar</button><button type="button" class="aj-b" data-a="vt">Voltar</button></form>`;
+  const d=md('',(a,dd,ev)=>{const k=+((ev.target.closest('[data-k]')||{dataset:{}}).dataset.k),x=cur[k];
+   if(a=='tc'||a=='ts'){tab=a=='tc'?'c':'s';list()}
+   else if(a=='nv'){edit=null;d.innerHTML=formH({},true);d.querySelector('#mn').focus()}
+   else if(a=='ed'&&x){edit=x.id;d.innerHTML=formH(x,false)}
+   else if(a=='cd'&&x){edit=null;d.innerHTML=formH({nome:x.nome,placa:x.placa||'',tipo:x.placa&&!x.modelo?'Veículo próprio':'Utilitário'},true);d.querySelector('#mt').focus()}
+   else if(a=='vt')shell();
+   else if(a=='dl'&&x){if(!confirm('Excluir o cadastro de '+cap(x.nome)+'? Ele precisará se cadastrar de novo no app. Escala e histórico não são alterados.'))return;delete M[x.id];
+    db.collection(NMK).doc(x.id).delete().then(()=>lg('Excluiu cadastro de motorista',x.nome,'')).catch(e=>{console.warn(e);alert('Não foi possível excluir ('+(e.code||e.message)+'). Confira as regras do Firestore para a coleção motoristas.')});list()}
+   else if(a=='sv'){const nome=d.querySelector('#mn').value.trim().replace(/\s+/g,' '),tel=telD(d.querySelector('#mt').value),pl=d.querySelector('#mp').value.trim().toUpperCase(),tipo=d.querySelector('#mv').value;
+    if(nome.length<3)return alert('Informe o nome completo.');if(tel.length<10||tel.length>13)return alert('Telefone inválido. Use DDD + número.');
+    if(pl&&!PLK.test(norm(pl)))return alert('Placa inválida. Use ABC1D23 ou ABC-1234, ou deixe em branco.');
+    if(tel!=edit&&M[tel]&&!confirm('Já existe um cadastro com este telefone ('+cap(M[tel].nome)+'). Substituir os dados dele?'))return;
+    const old=edit?M[edit]:null,dados={nome,tel,placa:pl,tipo,ultimo:(old&&old.ultimo)||Date.now(),...(old&&old.foto?{foto:old.foto}:{}),...(old&&old.uid?{uid:old.uid}:{})},b=db.batch();
+    b.set(db.collection(NMK).doc(tel),dados,{merge:true});if(edit&&edit!=tel)b.delete(db.collection(NMK).doc(edit));
+    M[tel]={...(M[tel]||{}),...dados};if(edit&&edit!=tel)delete M[edit];
+    const ed=edit;b.commit().then(()=>lg(ed?'Editou motorista':'Cadastrou motorista',nome,'')).catch(e=>{console.warn(e);alert('Não foi possível salvar ('+(e.code||e.message)+'). Confira as regras do Firestore para a coleção motoristas.')});
+    tab='c';q='';shell()}});
+  shell()};
  const tagE=e=>rts(e.id)||(/^(CX|MX)\d+$/.test(e.gaiola)?'':e.gaiola),naFila=e=>[...F].reverse().find(f=>deHoje(f)&&f.status!='saiu'&&(esc_(f)||{}).id==e.id);
  window.delEsc=id=>confirm('Remover da escala?')&&db.collection('escalados').doc(id).delete();
  const rotaTxt=e=>{if(!e)return'';const c=rotasDe(e);return c.length?c.map(x=>esc(x)+(comp(x)?' '+CP:'')).join(', '):/^(CX|MX)\d+$/.test(e.gaiola||'')?'':esc(e.gaiola||'')};
@@ -1146,7 +1184,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    `}
   else if(vw=='v')drawV();
   else{if(!$('#q'))m.innerHTML=`<div class="pad" style="padding-bottom:8px"><div id="sum" class="mt" style="padding:0 0 8px"></div>
-   <div class="lks"><a onclick="novoMot()">adicionar motorista</a><a onclick="novaRota()">adicionar rota</a><a onclick="veiculos()">veículos</a><a onclick="$('#impf').click()">importar escala</a><input id="impf" type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)" hidden></div>
+   <div class="lks"><a onclick="novoMot()">adicionar motorista</a><a onclick="novaRota()">adicionar rota</a><a onclick="veiculos()">veículos</a>${OP?'':'<a onclick="motModal()">motoristas</a>'}<a onclick="$('#impf').click()">importar escala</a><input id="impf" type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)" hidden></div>
    <div class="add"><button class="btn o imp" onclick="criaEscala()">Criar escala</button><button class="btn o imp" onclick="syncRotas()">Atualizar rotas</button></div>
    <input id="q" placeholder="Buscar nome, placa ou CX" value="${esc(busca)}" oninput="busca(this.value)" style="margin-top:8px"></div><div id="el"></div>`;
    const n=p=>RT.filter(r=>new RegExp('^'+p+'\\d+$').test(r.codigo)).length,q=norm(busca),L=lista(),minhas=e=>L.filter(r=>(r.motoristas||[]).includes(e.id));
