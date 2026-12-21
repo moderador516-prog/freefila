@@ -1,4 +1,4 @@
-const C='fila-v73';
+const C='fila-v74';
 const ARQ=['./','index.html','config.js','manifest.json','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(ARQ.map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

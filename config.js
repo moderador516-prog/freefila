@@ -6,3 +6,5 @@ window.FIREBASE_CONFIG = {
   measurementId: "G-9CDMXQ6118"
 };
 window.ROTAS_URL = 'https://script.google.com/macros/s/AKfycbx9u-ueqtG3BrcaSnXvEpVbfqqCryEWr6Ld3Wnr-6T1RRnLA_tSsd-4-zo-F4qQT9xf/exec';
+// App Check (opcional): depois de registrar o site no reCAPTCHA v3 e no Firebase, descomente e cole a chave do site:
+// window.APPCHECK_SITE_KEY = '6LeB-EwuAAAAAJwoz3nW2BBUfOX7H338_mzGccQT';
