@@ -441,6 +441,8 @@ body .sl.c{animation:none}
 .hv em.en{color:var(--gd)}
 .ep-p .ep-ed{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:10px;background:#fff;color:var(--m);cursor:pointer}
 .ep-ed svg{width:16px;height:16px}
+.aj .dks{justify-content:space-between}.aj .dks .dkc{display:grid;place-items:center;gap:0;width:40px;font-size:12px}
+.aj .mr-b .mini.sq,.aj .mr-b .mini.x{border:0;background:transparent}.aj .mr-b .mini.sq{color:var(--m)}.aj .mr-b .mini.sq svg{width:16px;height:16px;flex:none}
 .md select{width:100%}
 .cmp{font-style:normal;font-weight:800;color:#2563EB;margin-left:3px;font-size:.95em}
 .hv .cmp{color:inherit;font-weight:inherit}
@@ -1127,6 +1129,16 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    clearTimeout(escT);try{localStorage.removeItem(RK)}catch(x){}lg('Criou escala',hoje(),n+' motorista(s)');$('.pgE').remove();alert(n+' motorista(s) na escala de hoje.')}
   catch(x){bt.disabled=false;bt.textContent='Salvar escala';alert('Não foi possível salvar a escala. Tente de novo.')}};
  /* ===== Motoristas: cadastrar, editar, excluir (coleção motoristas, id = telefone) ===== */
+ /* apaga tudo do motorista: compara o telefone; sem telefone no registro, compara o nome */
+ const apagaMot=async x=>{const t=telD(x.tel||x.id),k=key(x.nome),eh=o=>{if(!o)return false;const ot=telD(o.tel);return ot&&t?ot==t:!!o.nome&&key(o.nome)==k},op=[];
+  const ids=(Ea||[]).filter(eh).map(e=>e.id);
+  ids.forEach(id=>op.push(db.collection('escalados').doc(id).delete()));
+  (Ra||[]).filter(r=>(r.motoristas||[]).some(m=>ids.includes(m))).forEach(r=>op.push(db.collection('rotas').doc(r.id).update({motoristas:r.motoristas.filter(m=>!ids.includes(m))})));
+  Object.entries(D||{}).filter(([,d])=>eh(d)).forEach(([id])=>['fila','dados','avPub'].forEach(c=>op.push(db.collection(c).doc(id).delete())));
+  op.push(db.collection('motoristas').doc(x.id).delete());if(t)op.push(db.collection('escalaPub').doc(t).delete());
+  try{const L=lerLF();Object.keys(L).forEach(i=>{if(eh(L[i]))delete L[i]});localStorage.motFreq=JSON.stringify(L)}catch(e){}
+  op.push(db.collection('historico').get().then(q=>Promise.all(q.docs.map(d=>{let n=0;const linhas=(d.data().linhas||[]).map(l=>eh(l)?(n++,{...l,nome:'',placa:'',...(l.tel?{tel:''}:{}),...(l.foto?{foto:''}:{})}):l);return n?d.ref.update({linhas}):null}))));
+  const falha=(await Promise.allSettled(op)).find(r=>r.status=='rejected');if(falha)throw falha.reason};
  window.motModal=()=>{if(OP)return alert('Disponível só para o administrador.');let tab='c',q='',edit=null,cur=[];const FT=['Utilitário','Moto','Veículo próprio'],NMK='motoristas';
   const fmtTel=t=>{t=telD(t);return t.length>=10?t.slice(0,2)+' '+t.slice(2,t.length-4)+'-'+t.slice(-4):t};
   const cad=()=>Object.entries(M).map(([id,x])=>({id,...x})).filter(x=>x.nome);
@@ -1137,7 +1149,7 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
   const list=()=>{const L=lista(),F=freq(),box=d.querySelector('#ml');if(!box)return;cur=L.slice(0,80);
    d.querySelectorAll('.mt-t button').forEach(b=>b.classList.toggle('on',b.dataset.a==(tab=='c'?'tc':'ts')));
    d.querySelector('#mcnt').textContent=cad().length+' cadastrado(s)';
-   box.innerHTML=cur.map((x,k)=>tab=='c'?`<div class="mr">${avt(x)}<div class="mr-i"><b>${esc(cap(x.nome))}${(F.get(key(x.nome))||{n:0}).n>=3?' <em>★</em>':''}</b><small>${esc(fmtTel(x.tel||x.id))}${x.placa?' · '+esc(x.placa):''}${x.tipo?' · '+esc(x.tipo):''}</small><small>${x.ultimo?'último uso em '+diaDe(x.ultimo).split('-').reverse().join('/'):'sem uso registrado'}</small></div><div class="mr-b"><button type="button" class="mini sq" data-a="ed" data-k="${k}" aria-label="Editar">✎</button><button type="button" class="mini x" data-a="dl" data-k="${k}" aria-label="Excluir">✕</button></div></div>`
+   box.innerHTML=cur.map((x,k)=>tab=='c'?`<div class="mr">${avt(x)}<div class="mr-i"><b>${esc(cap(x.nome))}${(F.get(key(x.nome))||{n:0}).n>=3?' <em>★</em>':''}</b><small>${esc(fmtTel(x.tel||x.id))}${x.placa?' · '+esc(x.placa):''}${x.tipo?' · '+esc(x.tipo):''}</small><small>${x.ultimo?'último uso em '+diaDe(x.ultimo).split('-').reverse().join('/'):'sem uso registrado'}</small></div><div class="mr-b"><button type="button" class="mini sq" data-a="ed" data-k="${k}" aria-label="Editar">${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}</button><button type="button" class="mini x" data-a="dl" data-k="${k}" aria-label="Excluir">✕</button></div></div>`
     :`<div class="mr">${avt({nome:x.nome})}<div class="mr-i"><b>${esc(cap(x.nome))}${x.n>=3?' <em>★</em>':''}</b><small>${esc(vtxt(x))}</small><small>sem telefone cadastrado</small></div><div class="mr-b"><button type="button" class="mini" data-a="cd" data-k="${k}">Cadastrar</button></div></div>`).join('')
     +(L.length>80?`<p class="sub" style="padding:12px 16px;margin:0">Mostrando 80 de ${L.length}. Refine a busca.</p>`:'')
     ||`<p class="sub" style="padding:16px;margin:0">${q?'Nenhum resultado.':tab=='c'?'Nenhum motorista cadastrado ainda.':'Todos os motoristas conhecidos já têm cadastro.'}</p>`};
@@ -1150,8 +1162,8 @@ function painel(u){pSub.forEach(x=>x());pSub=[];let F=[],D={},M={},E=[],H=[],RT=
    else if(a=='ed'&&x){edit=x.id;d.innerHTML=formH(x,false)}
    else if(a=='cd'&&x){edit=null;d.innerHTML=formH({nome:x.nome,placa:x.placa||'',tipo:x.placa&&!x.modelo?'Veículo próprio':'Utilitário'},true);d.querySelector('#mt').focus()}
    else if(a=='vt')shell();
-   else if(a=='dl'&&x){if(!confirm('Excluir o cadastro de '+cap(x.nome)+'? Ele precisará se cadastrar de novo no app. Escala e histórico não são alterados.'))return;delete M[x.id];
-    db.collection(NMK).doc(x.id).delete().then(()=>lg('Excluiu cadastro de motorista',x.nome,'')).catch(e=>{console.warn(e);alert('Não foi possível excluir ('+(e.code||e.message)+'). Confira as regras do Firestore para a coleção motoristas.')});list()}
+   else if(a=='dl'&&x){if(!confirm('Excluir '+cap(x.nome)+' e apagar os dados dele?\n\nSaem o cadastro, a escala, as rotas atribuídas, o lugar na fila e o nome no histórico. Não dá para desfazer.'))return;delete M[x.id];list();
+    apagaMot(x).then(()=>{lg('Excluiu motorista e seus dados','','');list()}).catch(e=>{console.warn(e);alert('Nem todos os dados foram apagados ('+(e.code||e.message)+'). Confira a conexão e as regras do Firestore.')})}
    else if(a=='sv'){const nome=d.querySelector('#mn').value.trim().replace(/\s+/g,' '),tel=telD(d.querySelector('#mt').value),pl=d.querySelector('#mp').value.trim().toUpperCase(),tipo=d.querySelector('#mv').value;
     if(nome.length<3)return alert('Informe o nome completo.');if(tel.length<10||tel.length>13)return alert('Telefone inválido. Use DDD + número.');
     if(pl&&!PLK.test(norm(pl)))return alert('Placa inválida. Use ABC1D23 ou ABC-1234, ou deixe em branco.');
