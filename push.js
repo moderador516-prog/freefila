@@ -16,7 +16,7 @@ const pushIdos=new Set();
 async function enviaPush(id,chave,titulo,texto){
   if(!PUSH_URL||pushIdos.has(chave))return;pushIdos.add(chave);
   try{const t=(await db.collection('push').doc(id).get()).data();if(!t){pushIdos.delete(chave);return}
-    const r=await(await fetch(PUSH_URL,{method:'POST',body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),token:t.token,chave,titulo,texto})})).json();
+    const r=await(await fetch(PUSH_URL,{method:'POST',body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),token:t.token,id,chave,titulo,texto})})).json();
     if(r.erro)console.warn('push',r.erro);
   }catch(e){pushIdos.delete(chave);console.warn('push',e)}
 }
